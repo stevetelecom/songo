@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Songo — le jeu des graines</title>
+<meta name="theme-color" content="#0c1f16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,400,1" rel="stylesheet">
+<style>
+/* Palette Songo : forêt du bassin du Congo, bois de plateau, graines dorées */
+:root{--fo:#0c1f16;--fo2:#143325;--fo3:#1f4a35;--bois:#9a6535;--bois2:#4a2c16;--or:#e8b040;--ocre:#c77a2e;--cr:#f6ecd6;--te:#d4553a;--tx:#eaf3ec;--mu:#9db5a5;--r:18px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:14px/1.5 Poppins,system-ui,sans-serif;background:#07140e;color:var(--tx);display:flex;justify-content:center;-webkit-tap-highlight-color:transparent}
+.m{font-family:'Material Symbols Rounded';font-weight:400;font-size:22px;line-height:1;vertical-align:middle;font-variation-settings:'FILL' 1;display:inline-block;overflow:hidden;width:1em}
+.app{position:relative;width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#1f4a35 0%,var(--fo) 60%)}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sd{position:absolute;bottom:-20px;width:8px;height:8px;border-radius:50%;background:var(--or);opacity:.25;animation:up linear infinite}
+@keyframes up{to{transform:translateY(-110vh) translateX(30px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sd{display:none}*{animation:none!important;transition:none!important}}
+.top{position:relative;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 18px 6px}
+.top h2{font:800 20px Fraunces,serif;flex:1}
+.ib{background:#ffffff14;border:0;color:var(--tx);width:38px;height:38px;border-radius:12px;cursor:pointer}
+.sc{display:none;position:relative;flex:1;overflow:auto;padding:8px 18px 22px}
+.sc.on{display:block}
+.nav{position:relative;display:flex;background:var(--fo2);border-top:1px solid #ffffff14;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;background:0;border:0;color:var(--mu);padding:9px 0 8px;font:500 11px Poppins;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button.on{color:var(--or)}
+.bt{border:0;border-radius:14px;padding:14px 18px;font:600 15px Poppins;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;transition:transform .15s}
+.bt:active{transform:scale(.97)}
+.pr{background:linear-gradient(135deg,var(--or),var(--ocre));color:#2a1704}
+.sec{background:var(--fo3);color:var(--tx)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.cd{background:var(--fo2);border:1px solid #ffffff12;border-radius:var(--r);padding:16px;margin-top:12px}
+.cd h3{font:600 15px Poppins;margin-bottom:4px}
+.cd p,.mu{color:var(--mu);font-size:13px}
+.hero{text-align:center;padding:18px 0 4px}
+.hero h1{font:800 54px/1 Fraunces,serif;margin-top:12px;letter-spacing:-1px}
+.hero p{color:var(--mu);margin-top:6px}
+.opt{display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid transparent}
+.opt.on{border-color:var(--or)}
+.opt .m{background:var(--fo3);color:var(--or);padding:10px;border-radius:12px;font-size:24px;width:auto}
+.opt.off{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:8px;margin-top:10px}
+.chip{flex:1;border:1px solid #ffffff24;background:0;color:var(--tx);border-radius:12px;padding:9px;font:500 13px Poppins;cursor:pointer}
+.chip.on{background:var(--or);color:#2a1704;border-color:var(--or);font-weight:600}
+.pl{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-top:4px}
+.pl .m{color:var(--or)}
+.bar{height:6px;border-radius:6px;background:#ffffff18;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--or),var(--te));transition:width .4s}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:12px;margin:10px 0;border-radius:22px;background:linear-gradient(145deg,var(--bois),var(--bois2));box-shadow:0 14px 30px #0009,inset 0 2px 0 #ffffff30}
+.pit{aspect-ratio:1;border-radius:50%;border:0;color:var(--cr);font:700 16px Poppins;cursor:default;background:linear-gradient(to top,rgba(232,176,64,.45) var(--f,0%),transparent var(--f,0%)),radial-gradient(circle at 50% 35%,#2b170a,#1a0d05);box-shadow:inset 0 4px 8px #000a,0 1px 0 #ffffff22;transition:transform .12s,box-shadow .2s}
+.pit.ok{cursor:pointer;box-shadow:inset 0 4px 8px #000a,0 0 0 2px var(--or)}
+.pit.hit{transform:scale(1.14)}
+.pit.cap{box-shadow:0 0 0 3px var(--te),0 0 18px var(--te)}
+#st{text-align:center;font-weight:500;margin:4px 0 2px}
+.row{display:flex;gap:10px}
+details{background:var(--fo2);border-radius:14px;padding:12px 14px;margin-top:10px}
+summary{font-weight:600;cursor:pointer}
+details p{color:var(--mu);margin-top:6px;font-size:13px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.steps .cd{margin:0;font-size:12px}
+.steps ol{padding-left:16px;color:var(--mu);margin-top:6px}
+.dots{display:flex;justify-content:center;gap:6px;margin:14px 0 2px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#ffffff30}
+.dots i.on{background:var(--or);width:22px;border-radius:6px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff10}
+.sw input{width:42px;height:24px;accent-color:var(--or)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stat b{display:block;font:800 26px Fraunces,serif;color:var(--or)}
+dialog{margin:auto;border:0;border-radius:22px;padding:22px;width:min(92vw,400px);background:var(--fo2);color:var(--tx)}
+dialog::backdrop{background:#000b}
+.fld{display:flex;align-items:center;background:var(--fo);border:1px solid #ffffff24;border-radius:12px;margin-top:10px;padding:0 6px 0 12px}
+.fld input{flex:1;background:0;border:0;color:var(--tx);padding:13px 4px;font:14px Poppins;min-width:0}
+.fld button{background:0;border:0;color:var(--mu);cursor:pointer}
+#toasts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:9}
+.toast{background:var(--cr);color:#2a1704;padding:10px 16px;border-radius:14px;font-weight:600;box-shadow:0 8px 24px #0008;animation:ti .25s}
+@keyframes ti{from{transform:translateY(12px);opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="fx"></div>
+<header class="top">
+  <button class="ib" id="back" hidden aria-label="Retour"><span class="m">arrow_back</span></button>
+  <h2 id="ttl">Songo</h2>
+  <button class="ib" data-go="rules" aria-label="Règles"><span class="m">menu_book</span></button>
+</header>
+
+<!-- ACCUEIL -->
+<section class="sc on" id="home">
+  <div class="hero">
+    <svg viewBox="0 0 64 64" width="92" aria-label="Logo Songo"><rect width="64" height="64" rx="16" fill="#143325"/><rect x="7" y="17" width="50" height="30" rx="11" fill="#9a6535"/><g fill="#2b170a"><circle cx="18" cy="27" r="5"/><circle cx="29" cy="27" r="5"/><circle cx="40" cy="27" r="5"/><circle cx="51" cy="27" r="0"/><circle cx="18" cy="38" r="5"/><circle cx="29" cy="38" r="5"/><circle cx="40" cy="38" r="5"/></g><g fill="#e8b040"><circle cx="17" cy="26" r="1.8"/><circle cx="20" cy="28" r="1.8"/><circle cx="29" cy="27" r="1.8"/><circle cx="39" cy="26" r="1.8"/><circle cx="42" cy="28" r="1.8"/><circle cx="18" cy="38" r="1.8"/><circle cx="28" cy="37" r="1.8"/><circle cx="31" cy="39" r="1.8"/><circle cx="40" cy="38" r="1.8"/></g></svg>
+    <h1>Songo</h1>
+    <p>Le jeu des graines, dans ta poche</p>
+  </div>
+  <button class="bt pr" data-go="mode"><span class="m">play_arrow</span>Jouer</button>
+  <button class="bt sec" data-go="learn"><span class="m">school</span>Apprendre en 4 étapes</button>
+  <div class="cd">
+    <h3>Installe Songo sans Play Store</h3>
+    <p>Ouverture instantanée, fonctionne sans connexion, toujours à jour.</p>
+    <button class="bt pr" id="inst"><span class="m">download</span>Installer l’application</button>
+    <div class="steps" style="margin-top:12px">
+      <div class="cd"><h3><span class="m">android</span> Android</h3><ol><li>Ouvre Chrome</li><li>Menu, en haut à droite</li><li>Installer l’application</li></ol></div>
+      <div class="cd"><h3><span class="m">phone_iphone</span> iPhone</h3><ol><li>Ouvre Safari</li><li>Touche Partager</li><li>Sur l’écran d’accueil</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHOIX DU MODE -->
+<section class="sc" id="mode">
+  <div class="cd opt on" data-mode="solo"><span class="m">smart_toy</span><div><h3>Solo contre l’IA</h3><p>Trois niveaux de difficulté</p></div></div>
+  <div class="chips" id="lv"><button class="chip" data-lv="0">Facile</button><button class="chip on" data-lv="1">Moyen</button><button class="chip" data-lv="2">Difficile</button></div>
+  <div class="cd opt" data-mode="local"><span class="m">group</span><div><h3>Deux joueurs</h3><p>Sur le même téléphone</p></div></div>
+  <div class="cd opt off"><span class="m">public</span><div><h3>En ligne</h3><p>Disponible dans une prochaine version</p></div></div>
+  <button class="bt pr" id="start"><span class="m">play_arrow</span>Commencer la partie</button>
+</section>
+
+<!-- JEU -->
+<section class="sc" id="game">
+  <div class="pl"><div><span class="m">person</span> <span id="nN">IA</span></div><div><b id="sN">0</b> / 40</div></div>
+  <div class="bar"><i id="bN"></i></div>
+  <div class="board" id="board"></div>
+  <div class="bar"><i id="bS"></i></div>
+  <div class="pl"><div><span class="m">person</span> <span id="nS">Toi</span></div><div><b id="sS">0</b> / 40</div></div>
+  <p id="st"></p>
+  <div class="row"><button class="bt sec" id="again"><span class="m">restart_alt</span>Recommencer</button><button class="bt sec" id="quit"><span class="m">logout</span>Quitter</button></div>
+</section>
+
+<!-- APPRENDRE -->
+<section class="sc" id="learn">
+  <div class="cd" id="tut" style="text-align:center;padding:26px 18px"></div>
+  <div class="dots" id="dots"></div>
+  <div class="row"><button class="bt sec" id="prev"><span class="m">chevron_left</span>Précédent</button><button class="bt pr" id="next">Suivant<span class="m">chevron_right</span></button></div>
+</section>
+
+<!-- RÈGLES -->
+<section class="sc" id="rules">
+  <p class="mu">Règles de référence du projet, paramétrables dans le moteur.</p>
+  <details open><summary>Matériel</summary><p>2 rangées de 7 cases, 5 graines par case, soit 70 graines. Chaque joueur a un grenier pour ses captures.</p></details>
+  <details><summary>Le semis</summary><p>Tu vides une de tes cases et tu sèmes les graines une par une, sans sauter de case, dans le sens des aiguilles d’une montre. Avec plus de 13 graines, tu fais un tour complet sans remplir ta case de départ, puis tu continues uniquement chez l’adversaire.</p></details>
+  <details><summary>La capture</summary><p>Si ta dernière graine tombe chez l’adversaire dans une case qui contenait 1 à 3 graines, tu prends 2 à 4 graines. Les cases précédentes contenant 2 à 4 graines sont prises en chaîne. Pas de capture si la dernière graine tombe dans la première case adverse.</p></details>
+  <details><summary>Interdits et obligations</summary><p>Une capture qui viderait tout le camp adverse est annulée. Si l’adversaire n’a plus de graines, tu dois lui en donner. Tu ne peux pas semer 1 ou 2 graines chez lui avec ta case 7, sauf coup unique.</p></details>
+  <details><summary>Fin de partie</summary><p>La partie s’arrête à 40 graines capturées, ou quand un joueur ne peut plus jouer. Les graines restantes vont à celui qui a joué en dernier.</p></details>
+</section>
+
+<!-- PROFIL -->
+<section class="sc" id="profile">
+  <div class="cd" style="text-align:center"><span class="m" style="font-size:56px;color:var(--or);width:auto">account_circle</span><h3 id="pn" style="font-size:18px"></h3>
+  <button class="bt sec" id="lgo"><span class="m">login</span>Se connecter</button></div>
+  <div class="cd stat"><div><b id="sg">0</b><span class="mu">Parties</span></div><div><b id="sw">0</b><span class="mu">Victoires</span></div><div><b id="sc2">0</b><span class="mu">Graines</span></div></div>
+  <div class="cd"><h3>Paramètres</h3>
+    <label class="sw">Sons<input type="checkbox" id="tS"></label>
+    <label class="sw">Vibrations<input type="checkbox" id="tV"></label>
+    <label class="sw">Langue<select id="lang" style="background:var(--fo);color:var(--tx);border:1px solid #ffffff24;border-radius:10px;padding:6px"><option>Français</option><option>English</option></select></label>
+  </div>
+</section>
+
+<nav class="nav">
+  <button data-go="home" class="on"><span class="m">home</span>Accueil</button>
+  <button data-go="mode"><span class="m">sports_esports</span>Jouer</button>
+  <button data-go="learn"><span class="m">school</span>Apprendre</button>
+  <button data-go="profile"><span class="m">person</span>Profil</button>
+</nav>
+</div>
+
+<dialog id="lg">
+  <h3 style="font:800 20px Fraunces,serif">Connexion</h3>
+  <p class="mu">Compte joueur : historique et classement.</p>
+  <div class="fld"><span class="m">mail</span><input id="em" type="email" placeholder="Adresse email" maxlength="80" autocomplete="email"></div>
+  <div class="fld"><span class="m">lock</span><input id="pw" type="password" placeholder="Mot de passe" maxlength="64" autocomplete="current-password"><button id="eye" aria-label="Afficher le mot de passe"><span class="m">visibility</span></button></div>
+  <button class="bt pr" id="lgOk">Se connecter</button>
+  <button class="bt sec" id="lgNo">Annuler</button>
+</dialog>
+<dialog id="res"><h3 id="rt" style="font:800 24px Fraunces,serif"></h3><p class="mu" id="rp" style="margin-top:6px"></p>
+  <button class="bt pr" id="rA"><span class="m">replay</span>Rejouer</button><button class="bt sec" id="rH"><span class="m">home</span>Accueil</button></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ===== Outils ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],sl=t=>new Promise(r=>setTimeout(r,t));
+const ST=(()=>{try{return JSON.parse(localStorage.getItem("songo")||"{}")}catch(e){return{}}})();
+Object.assign(ST,{snd:ST.snd??1,vib:ST.vib??1,g:ST.g??0,w:ST.w??0,cap:ST.cap??0,name:ST.name||"Joueur"});
+const save=()=>{try{localStorage.setItem("songo",JSON.stringify(ST))}catch(e){}};
+/* Toast de confirmation (textContent : aucune injection HTML possible) */
+function toast(t,ic="check_circle"){const e=document.createElement("div"),i=document.createElement("span");e.className="toast";i.className="m";i.textContent=ic;e.append(i," "+t);$("#toasts").append(e);setTimeout(()=>e.remove(),2600)}
+let ac;function beep(f=520){if(!ST.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}}
+
+/* ===== Moteur de jeu =====
+   Indices 0-6 : camp Sud, 7-13 : camp Nord, sens horaire (i -> i+1).
+   Case 7 d’un joueur = dernière case avant le camp adverse. */
+const own=(p,i)=>i>=p*7&&i<p*7+7;
+/* Liste des cases qui reçoivent une graine pour un coup donné */
+function sowPath(b,i,p){let n=b[i],path=[];
+  if(n<=13){for(let k=1;k<=n;k++)path.push((i+k)%14)}
+  else{for(let k=1;k<=13;k++)path.push((i+k)%14);const q=(1-p)*7;for(let k=0;k<n-13;k++)path.push(q+k%7)}
+  return path}
+/* Applique un coup : semis puis capture en chaîne */
+function apply(s,i){const b=s.b.slice(),sc=s.s.slice(),p=s.p,o=1-p,path=sowPath(b,i,p);b[i]=0;path.forEach(x=>b[x]++);
+  const L=path[path.length-1];let cap=[];
+  if(own(o,L)&&L!==o*7&&b[L]>=2&&b[L]<=4){for(let k=L;own(o,k)&&b[k]>=2&&b[k]<=4;k--)cap.push(k)}
+  const tot=cap.reduce((a,x)=>a+b[x],0),opp=b.slice(o*7,o*7+7).reduce((a,x)=>a+x,0);
+  if(tot===opp)cap=[];                       // capture totale annulée
+  cap.forEach(x=>{sc[p]+=b[x];b[x]=0});
+  return{b,s:sc,p:o,path,cap,last:p}}
+/* Coups légaux : obligation de nourrir et restriction de la case 7 */
+function legal(s){const p=s.p;let m=[];for(let i=p*7;i<p*7+7;i++)if(s.b[i])m.push(i);
+  if(!s.b.slice((1-p)*7,(1-p)*7+7).some(x=>x))m=m.filter(i=>sowPath(s.b,i,p).some(x=>own(1-p,x)));
+  const f=m.filter(i=>!(i===p*7+6&&s.b[i]<3));return f.length?f:m}
+const over=s=>s.s[0]>=40||s.s[1]>=40?1:legal(s).length?0:2;
+const final=s=>{const c=s.s.slice();if(over(s)===2)c[s.last]+=s.b.reduce((a,x)=>a+x,0);return c};
+
+/* ===== IA : minimax avec élagage alpha-bêta ===== */
+const val=(s,me)=>{const c=final(s);return c[me]-c[1-me]};
+function mm(s,d,al,be,me){if(d===0||over(s))return val(s,me);const m=legal(s);
+  if(s.p===me){let v=-1e9;for(const i of m){v=Math.max(v,mm(apply(s,i),d-1,al,be,me));al=Math.max(al,v);if(al>=be)break}return v}
+  let v=1e9;for(const i of m){v=Math.min(v,mm(apply(s,i),d-1,al,be,me));be=Math.min(be,v);if(al>=be)break}return v}
+function ai(s,lv){const m=legal(s);if(lv===0&&Math.random()<.5)return m[Math.random()*m.length|0];
+  let best=m[0],bv=-1e9;m.forEach(i=>{const v=mm(apply(s,i),[0,2,4][lv],-1e9,1e9,s.p);if(v>bv){bv=v;best=i}});return best}
+
+/* ===== Interface de jeu ===== */
+const G={s:null,mode:"solo",lv:1,busy:0,pits:[]};
+(function build(){const order=[7,8,9,10,11,12,13,6,5,4,3,2,1,0];order.forEach(i=>{const e=document.createElement("button");e.className="pit";e.dataset.i=i;e.textContent="5";e.onclick=()=>tap(i);G.pits[i]=e;$("#board").append(e)})})();
+function render(b){b.forEach((n,i)=>{G.pits[i].textContent=n;G.pits[i].style.setProperty("--f",Math.min(n*5,100)+"%")});
+  const c=G.s.s;$("#sS").textContent=c[0];$("#sN").textContent=c[1];$("#bS").firstElementChild||0;
+  $("#bS").innerHTML="<i></i>";$("#bN").innerHTML="<i></i>";$("#bS i").style.width=Math.min(c[0]*2.5,100)+"%";$("#bN i").style.width=Math.min(c[1]*2.5,100)+"%"}
+function newGame(){G.s={b:Array(14).fill(5),s:[0,0],p:Math.random()<.5?0:1,last:null};G.busy=0;
+  $("#nN").textContent=G.mode==="solo"?"IA ("+["facile","moyen","difficile"][G.lv]+")":"Joueur Nord";
+  $("#nS").textContent=G.mode==="solo"?"Toi":"Joueur Sud";show("game");render(G.s.b);turn()}
+function turn(){const s=G.s;if(over(s))return end();const m=legal(s),human=G.mode==="local"||s.p===0;
+  G.pits.forEach((e,i)=>e.classList.toggle("ok",human&&m.includes(i)));
+  $("#st").textContent=G.mode==="solo"?(human?"À toi de jouer":"L’IA réfléchit…"):(s.p===0?"Au tour du Sud":"Au tour du Nord");
+  if(!human){G.busy=1;setTimeout(()=>play(ai(s,G.lv)),650)}}
+function tap(i){const s=G.s;if(G.busy||!s||over(s)||(G.mode==="solo"&&s.p!==0))return;
+  if(!own(s.p,i))return toast("Ce n’est pas ton camp","block");
+  if(!legal(s).includes(i))return toast(s.b[i]?"Coup interdit par les règles":"Case vide","block");play(i)}
+async function play(i){G.busy=1;const s=G.s,n=apply(s,i),b=s.b.slice();b[i]=0;G.pits.forEach(e=>e.classList.remove("ok"));render(b);
+  for(const x of n.path){b[x]++;render(b);G.pits[x].classList.add("hit");beep(380+b[x]*18);await sl(120);G.pits[x].classList.remove("hit")}
+  if(n.cap.length){n.cap.forEach(x=>G.pits[x].classList.add("cap"));if(ST.vib&&navigator.vibrate)navigator.vibrate(60);beep(760);toast("Capture !","emoji_events");await sl(450);n.cap.forEach(x=>G.pits[x].classList.remove("cap"))}
+  G.s=n;G.busy=0;render(n.b);turn()}
+function end(){const s=G.s,c=final(s);G.busy=1;G.s={...s,s:c,b:Array(14).fill(0)};render(G.s.b);
+  const w=c[0]===c[1]?-1:c[0]>c[1]?0:1;ST.g++;ST.cap+=c[0];if(G.mode==="solo"&&w===0)ST.w++;save();
+  $("#rt").textContent=w<0?"Match nul":G.mode==="solo"?(w===0?"Victoire":"Défaite"):"Victoire du "+(w?"Nord":"Sud");
+  $("#rp").textContent="Sud "+c[0]+" graines, Nord "+c[1]+" graines.";$("#res").showModal()}
+
+/* ===== Navigation ===== */
+const T={home:"Songo",mode:"Nouvelle partie",game:"Partie",learn:"Apprendre",rules:"Règles du jeu",profile:"Profil"};
+function show(id){$$(".sc").forEach(s=>s.classList.toggle("on",s.id===id));$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
+  $(".nav").style.display=id==="game"?"none":"flex";$("#ttl").textContent=T[id];$("#back").hidden=id==="home";if(id==="profile")stats();$(".sc.on").scrollTop=0}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+$("#back").onclick=()=>show($("#game").classList.contains("on")?"mode":"home");
+$$("[data-mode]").forEach(c=>c.onclick=()=>{G.mode=c.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("on",x===c))});
+$$("[data-lv]").forEach(c=>c.onclick=()=>{G.lv=+c.dataset.lv;$$("[data-lv]").forEach(x=>x.classList.toggle("on",x===c))});
+$("#start").onclick=newGame;$("#again").onclick=newGame;$("#quit").onclick=()=>{G.busy=1;show("mode");toast("Partie abandonnée","logout")};
+$("#rA").onclick=()=>{$("#res").close();newGame()};$("#rH").onclick=()=>{$("#res").close();show("home")};
+
+/* ===== Tutoriel ===== */
+const TU=[["touch_app","Semer","Prends toutes les graines d’une de tes cases et dépose-les une par une, sans sauter de case, dans le sens des aiguilles d’une montre."],
+["target","Capturer","Si ta dernière graine tombe chez l’adversaire dans une case de 1 à 3 graines, tu la prends. Les cases précédentes de 2 à 4 graines sont prises aussi."],
+["gpp_maybe","Respecter les interdits","Une capture qui viderait tout le camp adverse est annulée. S’il n’a plus de graines, tu dois lui en donner."],
+["emoji_events","Gagner","Atteins 40 graines capturées, ou garde l’avantage quand l’adversaire ne peut plus jouer."]];
+let ti=0;function tut(){const[ic,h,p]=TU[ti];$("#tut").innerHTML='<span class="m" style="font-size:54px;color:var(--or);width:auto"></span><h3 style="font:800 22px Fraunces,serif;margin:10px 0 6px"></h3><p></p>';
+  $("#tut .m").textContent=ic;$("#tut h3").textContent=h;$("#tut p").textContent=p;
+  $("#dots").innerHTML=TU.map((_,k)=>'<i class="'+(k===ti?"on":"")+'"></i>').join("");$("#prev").style.visibility=ti?"visible":"hidden";
+  $("#next").lastChild.textContent=ti===TU.length-1?"play_arrow":"chevron_right";$("#next").firstChild.textContent=ti===TU.length-1?"S’entraîner ":"Suivant "}
+$("#prev").onclick=()=>{ti--;tut()};$("#next").onclick=()=>{if(ti===TU.length-1){G.mode="solo";G.lv=0;newGame()}else{ti++;tut()}};tut();
+
+/* ===== Profil, réglages, connexion ===== */
+function stats(){$("#pn").textContent=ST.name;$("#sg").textContent=ST.g;$("#sw").textContent=ST.w;$("#sc2").textContent=ST.cap;$("#tS").checked=!!ST.snd;$("#tV").checked=!!ST.vib}
+$("#tS").onchange=e=>{ST.snd=+e.target.checked;save();toast("Sons "+(ST.snd?"activés":"coupés"),"volume_up")};
+$("#tV").onchange=e=>{ST.vib=+e.target.checked;save();toast("Vibrations "+(ST.vib?"activées":"coupées"),"vibration")};
+$("#lang").onchange=e=>toast("Langue : "+e.target.value,"language");
+$("#lgo").onclick=()=>$("#lg").showModal();$("#lgNo").onclick=()=>$("#lg").close();
+$("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye .m").textContent=h?"visibility_off":"visibility"};
+/* Validation stricte des champs avant tout traitement */
+$("#lgOk").onclick=()=>{const em=$("#em").value.trim(),pw=$("#pw").value;
+  if(!/^[^\s@<>"'\\]{1,64}@[^\s@<>"'\\]{1,64}\.[A-Za-z]{2,}$/.test(em))return toast("Adresse email invalide","error");
+  if(pw.length<8||!/\d/.test(pw)||!/[A-Za-z]/.test(pw))return toast("Mot de passe : 8 caractères, lettres et chiffres","error");
+  ST.name=em.split("@")[0].replace(/[^\w.-]/g,"").slice(0,16)||"Joueur";save();$("#pw").value="";$("#lg").close();stats();toast("Connexion réussie")};
+
+/* ===== Installation PWA ===== */
+let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
+$("#inst").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null}else toast("Utilise le menu du navigateur : Installer l’application","info")};
+addEventListener("appinstalled",()=>toast("Songo est installé"));
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+/* Graines décoratives en fond */
+for(let i=0;i<9;i++){const s=document.createElement("span");s.className="sd";s.style.cssText="left:"+(i*11+4)+"%;animation-duration:"+(9+i%4*3)+"s;animation-delay:-"+i*2+"s";$("#fx").append(s)}
+stats();
+</script>
+</body>
+</html>
