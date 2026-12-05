@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/textes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../engine/songo_ai.dart';
@@ -31,6 +32,7 @@ class _HomeContentState extends ConsumerState<HomeContent> {
 
   @override
   Widget build(BuildContext context) {
+    final t = ref.watch(textesProvider);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -46,29 +48,29 @@ class _HomeContentState extends ConsumerState<HomeContent> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Le jeu des graines, dans ta poche',
+            Text(
+              t[Cle.sousTitre],
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.discret),
+              style: const TextStyle(color: AppColors.discret),
             ),
             const SizedBox(height: 36),
-            const Text(
-              'Mode de jeu',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              t[Cle.modeDeJeu],
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             SegmentedButton<Mode>(
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: Mode.solo,
-                  label: Text('Solo'),
-                  icon: Icon(Icons.smart_toy),
+                  label: Text(t[Cle.solo]),
+                  icon: const Icon(Icons.smart_toy),
                 ),
                 ButtonSegment(
                   value: Mode.local,
-                  label: Text('Deux joueurs'),
-                  icon: Icon(Icons.group),
+                  label: Text(t[Cle.deuxJoueurs]),
+                  icon: const Icon(Icons.group),
                 ),
               ],
               selected: {_mode},
@@ -76,22 +78,25 @@ class _HomeContentState extends ConsumerState<HomeContent> {
             ),
             if (_mode == Mode.solo) ...[
               const SizedBox(height: 20),
-              const Text(
-                'Niveau de l’IA',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              Text(
+                t[Cle.niveauIa],
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               SegmentedButton<Niveau>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: Niveau.facile,
-                    label: Text('Facile'),
+                    label: Text(t[Cle.facile]),
                   ),
-                  ButtonSegment(value: Niveau.moyen, label: Text('Moyen')),
+                  ButtonSegment(
+                    value: Niveau.moyen,
+                    label: Text(t[Cle.moyen]),
+                  ),
                   ButtonSegment(
                     value: Niveau.difficile,
-                    label: Text('Difficile'),
+                    label: Text(t[Cle.difficile]),
                   ),
                 ],
                 selected: {_niveau},
@@ -110,7 +115,7 @@ class _HomeContentState extends ConsumerState<HomeContent> {
                 );
               },
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Commencer la partie'),
+              label: Text(t[Cle.commencer]),
             ),
           ],
         ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/textes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/game_controller.dart';
 
 /// Plateau de Songo : camp Nord en haut, camp Sud en bas.
 /// Rangée du haut (gauche à droite) : cases 7 à 13.
 /// Rangée du bas (gauche à droite) : cases 6 à 0.
-class Plateau extends StatelessWidget {
+class Plateau extends ConsumerWidget {
   const Plateau({super.key, required this.ui, required this.onTap});
 
   final PartieUi ui;
@@ -16,7 +18,8 @@ class Plateau extends StatelessWidget {
   static const List<int> _bas = [6, 5, 4, 3, 2, 1, 0];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(textesProvider);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -35,12 +38,16 @@ class Plateau extends StatelessWidget {
         ],
       ),
       child: Column(
-        children: [_rangee(_haut), const SizedBox(height: 8), _rangee(_bas)],
+        children: [
+          _rangee(_haut, t),
+          const SizedBox(height: 8),
+          _rangee(_bas, t),
+        ],
       ),
     );
   }
 
-  Widget _rangee(List<int> indices) {
+  Widget _rangee(List<int> indices, Textes t) {
     final jouables = ui.jouables;
     return Row(
       children: [
@@ -51,6 +58,10 @@ class Plateau extends StatelessWidget {
               child: CasePlateau(
                 key: Key('case-$i'),
                 index: i,
+                libelle: t.format(Cle.caseGraines, {
+                  'case': '${i + 1}',
+                  'graines': '${ui.affichage[i]}',
+                }),
                 graines: ui.affichage[i],
                 jouable: jouables.contains(i),
                 active: ui.caseActive == i,
@@ -69,6 +80,7 @@ class CasePlateau extends StatelessWidget {
   const CasePlateau({
     super.key,
     required this.index,
+    required this.libelle,
     required this.graines,
     required this.jouable,
     required this.active,
@@ -77,6 +89,9 @@ class CasePlateau extends StatelessWidget {
   });
 
   final int index;
+
+  /// Libellé d'accessibilité traduit.
+  final String libelle;
   final int graines;
   final bool jouable;
   final bool active;
@@ -92,7 +107,7 @@ class CasePlateau extends StatelessWidget {
 
     return Semantics(
       button: jouable,
-      label: 'Case ${index + 1}, $graines graines',
+      label: libelle,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedScale(

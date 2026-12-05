@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/textes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../engine/game_state.dart';
+import '../../../engine/songo_ai.dart';
 import '../../profile/application/profile_provider.dart';
 import '../application/game_controller.dart';
 import 'plateau.dart';
@@ -16,6 +18,7 @@ class GameScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ui = ref.watch(partieProvider);
+    final t = ref.watch(textesProvider);
     final solo = ui.mode == Mode.solo;
 
     // Fenêtre de fin de partie, affichée une seule fois.
@@ -25,15 +28,17 @@ class GameScreen extends ConsumerWidget {
       }
     });
 
-    final nomNord = solo ? 'IA (${ui.niveau.name})' : 'Joueur Nord';
-    final nomSud = solo ? 'Toi' : 'Joueur Sud';
+    final nomNord = solo
+        ? '${t[Cle.ia]} (${_nomNiveau(ui.niveau, t)})'
+        : t[Cle.joueurNord];
+    final nomSud = solo ? t[Cle.toi] : t[Cle.joueurSud];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Partie'),
+        title: Text(t[Cle.partie]),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Quitter la partie',
+          tooltip: t[Cle.quitterPartie],
           onPressed: () {
             ref.read(partieProvider.notifier).abandonner();
             Navigator.of(context).pop();
@@ -65,7 +70,7 @@ class GameScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    _statut(ui),
+                    _statut(ui, t),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 14),
@@ -77,7 +82,7 @@ class GameScreen extends ConsumerWidget {
                               .read(partieProvider.notifier)
                               .nouvelle(ui.mode, ui.niveau),
                           icon: const Icon(Icons.restart_alt),
-                          label: const Text('Recommencer'),
+                          label: Text(t[Cle.recommencer]),
                         ),
                       ),
                     ],
@@ -91,14 +96,21 @@ class GameScreen extends ConsumerWidget {
     );
   }
 
-  String _statut(PartieUi ui) {
+  /// Nom traduit d'un niveau de difficulté.
+  String _nomNiveau(Niveau niveau, Textes t) => switch (niveau) {
+    Niveau.facile => t[Cle.facile],
+    Niveau.moyen => t[Cle.moyen],
+    Niveau.difficile => t[Cle.difficile],
+  };
+
+  String _statut(PartieUi ui, Textes t) {
     if (ui.fin) {
-      return 'Partie terminée';
+      return t[Cle.partieTerminee];
     }
     if (ui.mode == Mode.solo) {
-      return ui.tourIa ? 'L’IA réfléchit…' : 'À toi de jouer';
+      return ui.tourIa ? t[Cle.iaReflechit] : t[Cle.aToiDeJouer];
     }
-    return ui.etat.courant == Player.sud ? 'Au tour du Sud' : 'Au tour du Nord';
+    return ui.etat.courant == Player.sud ? t[Cle.tourSud] : t[Cle.tourNord];
   }
 
   /// Gère un appui sur une case : joue le coup ou explique pourquoi c'est refusé.
@@ -111,13 +123,14 @@ class GameScreen extends ConsumerWidget {
       ref.read(partieProvider.notifier).jouer(i);
       return;
     }
+    final t = ref.read(textesProvider);
     final String message;
     if (!moteurJeu.appartient(ui.etat.courant, i)) {
-      message = 'Ce n’est pas ton camp';
+      message = t[Cle.pasTonCamp];
     } else if (ui.etat.cases[i] == 0) {
-      message = 'Case vide';
+      message = t[Cle.caseVide];
     } else {
-      message = 'Coup interdit par les règles';
+      message = t[Cle.coupInterdit];
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -146,13 +159,15 @@ class GameScreen extends ConsumerWidget {
             grainesCapturees: ui.scoresFinaux[0],
           ),
     );
+    final t = ref.read(textesProvider);
     final String titre;
     if (gagnant == null) {
-      titre = 'Match nul';
+      titre = t[Cle.matchNul];
     } else if (ui.mode == Mode.solo) {
-      titre = gagnant == Player.sud ? 'Victoire' : 'Défaite';
+      titre = gagnant == Player.sud ? t[Cle.victoire] : t[Cle.defaite];
     } else {
-      titre = gagnant == Player.sud ? 'Victoire du Sud' : 'Victoire du Nord';
+      titre =
+          gagnant == Player.sud ? t[Cle.victoireSud] : t[Cle.victoireNord];
     }
     final s = ui.scoresFinaux;
     showDialog<void>(
@@ -160,14 +175,19 @@ class GameScreen extends ConsumerWidget {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: Text(titre),
-        content: Text('Sud ${s[0]} graines, Nord ${s[1]} graines.'),
+        content: Text(
+          t.format(Cle.scoreFinal, {
+            'sud': '${s[0]}',
+            'nord': '${s[1]}',
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               Navigator.of(context).pop();
             },
-            child: const Text('Menu'),
+            child: Text(t[Cle.menu]),
           ),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
@@ -175,7 +195,7 @@ class GameScreen extends ConsumerWidget {
               Navigator.of(ctx).pop();
               ref.read(partieProvider.notifier).nouvelle(ui.mode, ui.niveau);
             },
-            child: const Text('Rejouer'),
+            child: Text(t[Cle.rejouer]),
           ),
         ],
       ),

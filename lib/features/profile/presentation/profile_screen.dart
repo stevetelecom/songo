@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/textes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validation.dart';
@@ -17,7 +18,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   late final TextEditingController _nomController;
-  String? _erreurNom;
+  ErreurNom? _erreurNom;
 
   @override
   void initState() {
@@ -33,6 +34,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.dispose();
   }
 
+  /// Message traduit correspondant à une erreur de saisie.
+  String _messageErreur(ErreurNom erreur, Textes t) => switch (erreur) {
+    ErreurNom.vide => t[Cle.nomObligatoire],
+    ErreurNom.tropLong => t[Cle.nomMax20],
+    ErreurNom.caracteres => t[Cle.nomCaracteres],
+  };
+
   Future<void> _enregistrerNom() async {
     final erreur = ValidationEntree.validerNomJoueur(_nomController.text);
     setState(() => _erreurNom = erreur);
@@ -44,21 +52,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .definir(ValidationEntree.nettoyer(_nomController.text));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nom enregistré')),
+        SnackBar(content: Text(ref.read(textesProvider)[Cle.nomEnregistre])),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = ref.watch(textesProvider);
     final stats = ref.watch(statistiquesProvider);
     final reglages = ref.watch(reglagesProvider);
+    final erreur = _erreurNom;
 
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text('Profil', style: styleTitre(32)),
+          Text(t[Cle.profil], style: styleTitre(32)),
           const SizedBox(height: 16),
           Card(
             color: AppColors.foret2,
@@ -67,9 +77,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Nom du joueur',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    t[Cle.nomDuJoueur],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -77,8 +87,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     maxLength: 20,
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
-                      hintText: 'Ton prénom',
-                      errorText: _erreurNom,
+                      hintText: t[Cle.tonPrenom],
+                      errorText: erreur == null
+                          ? null
+                          : _messageErreur(erreur, t),
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (v) {
@@ -97,7 +109,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: _enregistrerNom,
-                    child: const Text('Enregistrer'),
+                    child: Text(t[Cle.enregistrer]),
                   ),
                 ],
               ),
@@ -111,21 +123,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Statistiques',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    t[Cle.statistiques],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   _LigneStat(
-                    libelle: 'Parties jouées',
+                    libelle: t[Cle.partiesJouees],
                     valeur: '${stats.partiesJouees}',
                   ),
                   _LigneStat(
-                    libelle: 'Victoires',
+                    libelle: t[Cle.victoires],
                     valeur: '${stats.victoires}',
                   ),
                   _LigneStat(
-                    libelle: 'Graines capturées',
+                    libelle: t[Cle.grainesCapturees],
                     valeur: '${stats.grainesCapturees}',
                   ),
                   const SizedBox(height: 8),
@@ -135,7 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           .read(statistiquesProvider.notifier)
                           .reinitialiser();
                     },
-                    child: const Text('Réinitialiser les statistiques'),
+                    child: Text(t[Cle.reinitialiserStats]),
                   ),
                 ],
               ),
@@ -149,29 +161,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Paramètres',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    t[Cle.parametres],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SwitchListTile(
-                    title: const Text('Sons'),
+                    title: Text(t[Cle.sons]),
                     value: reglages.sons,
                     onChanged: (v) =>
                         ref.read(reglagesProvider.notifier).setSons(v),
                   ),
                   SwitchListTile(
-                    title: const Text('Vibrations'),
+                    title: Text(t[Cle.vibrations]),
                     value: reglages.vibrations,
                     onChanged: (v) =>
                         ref.read(reglagesProvider.notifier).setVibrations(v),
                   ),
                   ListTile(
-                    title: const Text('Langue'),
+                    title: Text(t[Cle.langue]),
                     trailing: DropdownButton<String>(
                       value: reglages.langue,
-                      items: const [
-                        DropdownMenuItem(value: 'fr', child: Text('Français')),
-                        DropdownMenuItem(value: 'en', child: Text('English')),
+                      items: [
+                        DropdownMenuItem(
+                          value: 'fr',
+                          child: Text(t[Cle.francais]),
+                        ),
+                        DropdownMenuItem(
+                          value: 'en',
+                          child: Text(t[Cle.anglais]),
+                        ),
                       ],
                       onChanged: (v) {
                         if (v != null) {
