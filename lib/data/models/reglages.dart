@@ -1,11 +1,13 @@
 import 'dart:convert';
 
-/// Réglages locaux de l'application (sons, vibrations, langue).
+/// Réglages locaux de l'application (sons, vibrations, langue, thème, notifications).
 class Reglages {
   const Reglages({
     this.sons = true,
     this.vibrations = true,
     this.langue = 'fr',
+    this.themeSombre = true,
+    this.notifications = true,
   });
 
   final bool sons;
@@ -14,11 +16,25 @@ class Reglages {
   /// Code de langue : 'fr' ou 'en'.
   final String langue;
 
-  Reglages copyWith({bool? sons, bool? vibrations, String? langue}) {
+  /// Thème sombre (true) ou clair (false).
+  final bool themeSombre;
+
+  /// Notifications activées (rappels, fin de partie).
+  final bool notifications;
+
+  Reglages copyWith({
+    bool? sons,
+    bool? vibrations,
+    String? langue,
+    bool? themeSombre,
+    bool? notifications,
+  }) {
     return Reglages(
       sons: sons ?? this.sons,
       vibrations: vibrations ?? this.vibrations,
       langue: langue ?? this.langue,
+      themeSombre: themeSombre ?? this.themeSombre,
+      notifications: notifications ?? this.notifications,
     );
   }
 
@@ -26,6 +42,8 @@ class Reglages {
         'sons': sons,
         'vibrations': vibrations,
         'langue': langue,
+        'themeSombre': themeSombre,
+        'notifications': notifications,
       };
 
   factory Reglages.fromJson(Map<String, dynamic> json) {
@@ -33,6 +51,8 @@ class Reglages {
       sons: json['sons'] as bool? ?? true,
       vibrations: json['vibrations'] as bool? ?? true,
       langue: json['langue'] as String? ?? 'fr',
+      themeSombre: json['themeSombre'] as bool? ?? true,
+      notifications: json['notifications'] as bool? ?? true,
     );
   }
 

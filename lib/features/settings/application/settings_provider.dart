@@ -33,6 +33,16 @@ class ReglagesNotifier extends Notifier<Reglages> {
     state = state.copyWith(langue: langue);
     await ref.read(reglagesRepositoryProvider).sauvegarder(state);
   }
+
+  Future<void> setThemeSombre(bool valeur) async {
+    state = state.copyWith(themeSombre: valeur);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
+
+  Future<void> setNotifications(bool valeur) async {
+    state = state.copyWith(notifications: valeur);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
 }
 
 final reglagesProvider =

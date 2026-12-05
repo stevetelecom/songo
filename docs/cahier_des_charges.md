@@ -154,7 +154,7 @@ La partie s'arrête dès que :
 | EF-30 | Tutoriel interactif en 4 étapes | Haute |
 | EF-31 | Page des règles, disponible hors-ligne | Haute |
 | EF-40 | Statistiques locales (parties, victoires, graines capturées) | Moyenne |
-| EF-41 | Paramètres : sons, vibrations, langue (français, anglais) | Moyenne |
+| EF-41 | Paramètres : sons, vibrations, langue (français, anglais), interface entièrement traduite | Moyenne |
 | EF-42 | Installation depuis le web (PWA) et téléchargement de l'APK | Haute |
 
 ## 7. Intelligence artificielle
@@ -176,7 +176,7 @@ La partie s'arrête dès que :
 | Design | Moderne, responsive, icônes Material, polices Google Fonts, aucun emoji |
 | Maintenabilité | Code structuré par couches, commenté, conforme aux guides officiels Dart et Flutter |
 | Testabilité | Tests unitaires du moteur couvrant au moins 90 % des règles |
-| Légèreté | APK de moins de 40 Mo |
+| Légèreté | APK de moins de 40 Mo (build limité à `android-arm` et `android-arm64`) |
 
 ## 9. Sécurité
 
@@ -247,7 +247,7 @@ docs/          cahier des charges
 
 Palette : vert forêt profond (fond), brun bois (plateau), or (graines et actions), rouge terre (captures), crème (texte clair). Police Poppins pour l'interface, Fraunces pour les titres. Icônes Material uniquement. Fond animé discret de graines. Logo : plateau de Songo stylisé. Toasts de confirmation pour les actions.
 
-**Polices et hors-ligne.** Les fontes Poppins (400, 500, 600, 700) et Fraunces sont embarquées dans `assets/fonts/` et déclarées dans `pubspec.yaml` : elles sont chargées depuis l'APK, sans aucun téléchargement au démarrage. L'application s'affiche donc correctement en mode avion ; aucune requête réseau n'est effectuée pour les polices.
+**Polices et hors-ligne.** Les fontes Poppins (400, 500, 600, 700) et Fraunces sont embarquées dans `assets/google_fonts/` et chargées par le paquet `google_fonts` avec `allowRuntimeFetching = false` : elles sont lues dans l'APK ou le bundle web, sans aucun téléchargement au démarrage. L'application s'affiche donc correctement en mode avion ; aucune requête réseau n'est effectuée pour les polices.
 
 ## 14. Qualité et livrables
 

@@ -11,8 +11,13 @@ TextStyle styleTitre(double taille) => GoogleFonts.fraunces(
   height: 1.1,
 );
 
-/// Thème sombre de l'application (Material 3, police Poppins embarquée).
-ThemeData construireTheme() {
+/// Thème de l'application (Material 3, police Poppins embarquée).
+///
+/// [sombre] active le thème sombre ; sinon le thème clair est utilisé.
+ThemeData construireTheme({bool sombre = true}) {
+  if (!sombre) {
+    return _construireThemeClair();
+  }
   final base = ThemeData(
     brightness: Brightness.dark,
     useMaterial3: true,
@@ -51,3 +56,29 @@ ThemeData construireTheme() {
     ),
   );
 }
+
+  ThemeData _construireThemeClair() {
+    final base = ThemeData(
+      brightness: Brightness.light,
+      useMaterial3: true,
+      fontFamily: 'Poppins',
+      scaffoldBackgroundColor: AppColors.creme,
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: AppColors.or,
+            brightness: Brightness.light,
+          ).copyWith(
+            primary: AppColors.or,
+            onPrimary: const Color(0xFF2A1704),
+            secondary: AppColors.terre,
+            surface: AppColors.creme,
+          ),
+    );
+
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme).apply(
+        bodyColor: AppColors.foret,
+        displayColor: AppColors.foret,
+      ),
+    );
+  }
