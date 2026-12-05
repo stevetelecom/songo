@@ -153,9 +153,9 @@ dialog::backdrop{background:#000b}
   <p class="mu">Règles de référence du projet, paramétrables dans le moteur.</p>
   <details open><summary>Matériel</summary><p>2 rangées de 7 cases, 5 graines par case, soit 70 graines. Chaque joueur a un grenier pour ses captures.</p></details>
   <details><summary>Le semis</summary><p>Tu vides une de tes cases et tu sèmes les graines une par une, sans sauter de case, dans le sens des aiguilles d’une montre. Avec plus de 13 graines, tu fais un tour complet sans remplir ta case de départ, puis tu continues uniquement chez l’adversaire.</p></details>
-  <details><summary>La capture</summary><p>Si ta dernière graine tombe chez l’adversaire dans une case qui contenait 1 à 3 graines, tu prends 2 à 4 graines. Les cases précédentes contenant 2 à 4 graines sont prises en chaîne. Pas de capture si la dernière graine tombe dans la première case adverse.</p></details>
-  <details><summary>Interdits et obligations</summary><p>Une capture qui viderait tout le camp adverse est annulée. Si l’adversaire n’a plus de graines, tu dois lui en donner. Tu ne peux pas semer 1 ou 2 graines chez lui avec ta case 7, sauf coup unique.</p></details>
-  <details><summary>Fin de partie</summary><p>La partie s’arrête à 40 graines capturées, ou quand un joueur ne peut plus jouer. Les graines restantes vont à celui qui a joué en dernier.</p></details>
+  <details><summary>La capture</summary><p>Si ta dernière graine tombe chez l’adversaire dans une case qui contenait 1 à 3 graines, tu prends 2 à 4 graines. Les cases précédentes contenant 2 à 4 graines sont prises en chaîne. Pas de capture si la dernière graine tombe dans la première case adverse — sauf après un tour complet, où tu y prends une graine.</p></details>
+  <details><summary>Interdits et obligations</summary><p>Une capture qui viderait tout le camp adverse est annulée. Si l’adversaire n’a plus de graines, tu dois lui en apporter au moins 7, sinon le maximum possible. Tu ne peux pas semer 1 ou 2 graines chez lui avec ta case 7 : ces graines lui reviennent, sauf si c’est ton seul coup.</p></details>
+  <details><summary>Fin de partie</summary><p>La partie s’arrête à 40 graines capturées, quand il reste moins de 10 graines sur le plateau, ou quand un joueur ne peut plus jouer. Les graines restantes reviennent au propriétaire de leur camp. Il faut plus de 39 graines pour gagner : sinon, match nul.</p></details>
 </section>
 
 <!-- PROFIL -->
@@ -207,22 +207,37 @@ const own=(p,i)=>i>=p*7&&i<p*7+7;
 /* Liste des cases qui reçoivent une graine pour un coup donné */
 function sowPath(b,i,p){let n=b[i],path=[];
   if(n<=13){for(let k=1;k<=n;k++)path.push((i+k)%14)}
-  else{for(let k=1;k<=13;k++)path.push((i+k)%14);const q=(1-p)*7;for(let k=0;k<n-13;k++)path.push(q+k%7)}
+  else{for(let k=1;k<14;k++)path.push((i+k)%14);const q=(1-p)*7;for(let k=0;k<n-13;k++)path.push(q+k%7)}
   return path}
-/* Applique un coup : semis puis capture en chaîne */
-function apply(s,i){const b=s.b.slice(),sc=s.s.slice(),p=s.p,o=1-p,path=sowPath(b,i,p);b[i]=0;path.forEach(x=>b[x]++);
-  const L=path[path.length-1];let cap=[];
-  if(own(o,L)&&L!==o*7&&b[L]>=2&&b[L]<=4){for(let k=L;own(o,k)&&b[k]>=2&&b[k]<=4;k--)cap.push(k)}
-  const tot=cap.reduce((a,x)=>a+b[x],0),opp=b.slice(o*7,o*7+7).reduce((a,x)=>a+x,0);
-  if(tot===opp)cap=[];                       // capture totale annulée
-  cap.forEach(x=>{sc[p]+=b[x];b[x]=0});
+/* Graines qu’un coup envoie dans le camp adverse */
+const versAdv=(b,i,p)=>sowPath(b,i,p).filter(x=>own(1-p,x)).length;
+/* Applique un coup : semis, transfert de la case 7, puis capture */
+function apply(s,i){const b=s.b.slice(),sc=s.s.slice(),p=s.p,o=1-p,path=sowPath(b,i,p),n=b[i];b[i]=0;path.forEach(x=>b[x]++);
+  /* Case 7 avec 1 ou 2 graines : les graines semées chez l’adversaire lui reviennent */
+  if(i===p*7+6&&n<3){let tr=0;path.forEach(x=>{if(own(o,x)&&b[x]>0){b[x]--;tr++}});sc[o]+=tr;
+    return{b,s:sc,p:o,path,cap:[],last:p}}
+  const L=path[path.length-1],dA=o*7;let cap=[],take={};
+  if(own(o,L)){
+    if(L===dA){                             // arrivée sur la première case adverse
+      if(n>13&&b[L]>0){cap=[L];take[L]=1}    // tour complet : 1 graine seulement
+    }else if(b[L]>=2&&b[L]<=4){for(let k=L;own(o,k)&&b[k]>=2&&b[k]<=4;k--){cap.push(k);take[k]=b[k]}}
+  }
+  let tot=cap.reduce((a,x)=>a+take[x],0);
+  if(tot>0&&tot===b.slice(dA,dA+7).reduce((a,x)=>a+x,0)){cap=[];take={};tot=0} // capture totale annulée
+  cap.forEach(x=>{sc[p]+=take[x];b[x]-=take[x]});
   return{b,s:sc,p:o,path,cap,last:p}}
-/* Coups légaux : obligation de nourrir et restriction de la case 7 */
-function legal(s){const p=s.p;let m=[];for(let i=p*7;i<p*7+7;i++)if(s.b[i])m.push(i);
-  if(!s.b.slice((1-p)*7,(1-p)*7+7).some(x=>x))m=m.filter(i=>sowPath(s.b,i,p).some(x=>own(1-p,x)));
-  const f=m.filter(i=>!(i===p*7+6&&s.b[i]<3));return f.length?f:m}
-const over=s=>s.s[0]>=40||s.s[1]>=40?1:legal(s).length?0:2;
-const final=s=>{const c=s.s.slice();if(over(s)===2)c[s.last]+=s.b.reduce((a,x)=>a+x,0);return c};
+/* Coups légaux : solidarité (7 graines minimum) et restriction de la case 7 */
+function legal(s){const p=s.p,o=1-p,debut=p*7;let m=[];for(let i=debut;i<debut+7;i++)if(s.b[i])m.push(i);
+  if(!s.b.slice(o*7,o*7+7).some(x=>x)){const ap=new Map(m.map(i=>[i,versAdv(s.b,i,p)]));
+    const suf=m.filter(i=>ap.get(i)>=7);
+    if(suf.length)m=suf;else{const mx=Math.max(0,...ap.values());m=mx<=0?[]:m.filter(i=>ap.get(i)===mx)}}
+  const f=m.filter(i=>!(i===debut+6&&s.b[i]<3));return f.length?f:m}
+const over=s=>s.s[0]>=40||s.s[1]>=40?1:(s.b.reduce((a,x)=>a+x,0)<10||!legal(s).length?2:0);
+/* Fin par manque de graines : chaque camp récupère les graines de son côté */
+const final=s=>{const c=s.s.slice();if(over(s)!==2)return c;
+  s.b.forEach((n,i)=>{if(n)c[i<7?0:1]+=n});return c};
+/* Vainqueur : il faut dépasser 39 graines, sinon match nul */
+const winner=c=>c[0]>39?0:c[1]>39?1:-1;
 
 /* ===== IA : minimax avec élagage alpha-bêta ===== */
 const val=(s,me)=>{const c=final(s);return c[me]-c[1-me]};
@@ -253,7 +268,7 @@ async function play(i){G.busy=1;const s=G.s,n=apply(s,i),b=s.b.slice();b[i]=0;G.
   if(n.cap.length){n.cap.forEach(x=>G.pits[x].classList.add("cap"));if(ST.vib&&navigator.vibrate)navigator.vibrate(60);beep(760);toast("Capture !","emoji_events");await sl(450);n.cap.forEach(x=>G.pits[x].classList.remove("cap"))}
   G.s=n;G.busy=0;render(n.b);turn()}
 function end(){const s=G.s,c=final(s);G.busy=1;G.s={...s,s:c,b:Array(14).fill(0)};render(G.s.b);
-  const w=c[0]===c[1]?-1:c[0]>c[1]?0:1;ST.g++;ST.cap+=c[0];if(G.mode==="solo"&&w===0)ST.w++;save();
+  const w=winner(c);ST.g++;ST.cap+=c[0];if(G.mode==="solo"&&w===0)ST.w++;save();
   $("#rt").textContent=w<0?"Match nul":G.mode==="solo"?(w===0?"Victoire":"Défaite"):"Victoire du "+(w?"Nord":"Sud");
   $("#rp").textContent="Sud "+c[0]+" graines, Nord "+c[1]+" graines.";$("#res").showModal()}
 
@@ -271,8 +286,8 @@ $("#rA").onclick=()=>{$("#res").close();newGame()};$("#rH").onclick=()=>{$("#res
 /* ===== Tutoriel ===== */
 const TU=[["touch_app","Semer","Prends toutes les graines d’une de tes cases et dépose-les une par une, sans sauter de case, dans le sens des aiguilles d’une montre."],
 ["target","Capturer","Si ta dernière graine tombe chez l’adversaire dans une case de 1 à 3 graines, tu la prends. Les cases précédentes de 2 à 4 graines sont prises aussi."],
-["gpp_maybe","Respecter les interdits","Une capture qui viderait tout le camp adverse est annulée. S’il n’a plus de graines, tu dois lui en donner."],
-["emoji_events","Gagner","Atteins 40 graines capturées, ou garde l’avantage quand l’adversaire ne peut plus jouer."]];
+["gpp_maybe","Respecter les interdits","Une capture qui viderait tout le camp adverse est annulée. S’il n’a plus de graines, apporte-lui au moins 7 graines. Depuis ta case 7, ne sème pas 1 ou 2 graines chez lui : elles lui reviennent."],
+["emoji_events","Gagner","Dépasse 39 graines capturées. Les graines restent au propriétaire de leur camp, et un score trop serré fait match nul."]];
 let ti=0;function tut(){const[ic,h,p]=TU[ti];$("#tut").innerHTML='<span class="m" style="font-size:54px;color:var(--or);width:auto"></span><h3 style="font:800 22px Fraunces,serif;margin:10px 0 6px"></h3><p></p>';
   $("#tut .m").textContent=ic;$("#tut h3").textContent=h;$("#tut p").textContent=p;
   $("#dots").innerHTML=TU.map((_,k)=>'<i class="'+(k===ti?"on":"")+'"></i>').join("");$("#prev").style.visibility=ti?"visible":"hidden";
