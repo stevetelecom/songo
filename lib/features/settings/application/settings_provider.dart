@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../data/models/reglages.dart';
+import '../../../data/repositories/reglages_repository.dart';
+
+/// Fournit l'instance SharedPreferences injectée au démarrage.
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw StateError('sharedPreferencesProvider non initialisé');
+});
+
+final reglagesRepositoryProvider = Provider<ReglagesRepository>((ref) {
+  return ReglagesRepository(ref.watch(sharedPreferencesProvider));
+});
+
+class ReglagesNotifier extends Notifier<Reglages> {
+  @override
+  Reglages build() {
+    return ref.watch(reglagesRepositoryProvider).charger();
+  }
+
+  Future<void> setSons(bool valeur) async {
+    state = state.copyWith(sons: valeur);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
+
+  Future<void> setVibrations(bool valeur) async {
+    state = state.copyWith(vibrations: valeur);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
+
+  Future<void> setLangue(String langue) async {
+    state = state.copyWith(langue: langue);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
+}
+
+final reglagesProvider =
+    NotifierProvider<ReglagesNotifier, Reglages>(ReglagesNotifier.new);
