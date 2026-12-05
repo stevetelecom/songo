@@ -13,4 +13,13 @@ abstract final class AppColors {
   static const Color terre = Color(0xFFD4553A);
   static const Color texte = Color(0xFFEAF3EC);
   static const Color discret = Color(0xFF9DB5A5);
+
+  // --- Palette claire ---
+  static const Color clairFond = Color(0xFFF6ECD6);
+  static const Color clairFond2 = Color(0xFFEDE0C4);
+  static const Color clairTexte = Color(0xFF1A2E22);
+  static const Color clairTexteSecondaire = Color(0xFF4A6B56);
+  static const Color clairCarte = Color(0xFFFFFFFF);
+  static const Color clairBordure = Color(0xFFD4C4A0);
+  static const Color clairOmbre = Color(0x1A000000);
 }

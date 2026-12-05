@@ -24,15 +24,16 @@ Future<void> main() async {
 }
 
 /// Application Songo.
-class SongoApp extends StatelessWidget {
+class SongoApp extends ConsumerWidget {
   const SongoApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reglages = ref.watch(reglagesProvider);
     return MaterialApp(
       title: 'Songo',
       debugShowCheckedModeBanner: false,
-      theme: construireTheme(),
+      theme: construireTheme(sombre: reglages.themeSombre),
       home: const ShellScreen(),
     );
   }

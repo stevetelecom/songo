@@ -7,7 +7,6 @@ import 'app_colors.dart';
 TextStyle styleTitre(double taille) => GoogleFonts.fraunces(
   fontSize: taille,
   fontWeight: FontWeight.w800,
-  color: AppColors.texte,
   height: 1.1,
 );
 
@@ -61,8 +60,7 @@ ThemeData construireTheme({bool sombre = true}) {
     final base = ThemeData(
       brightness: Brightness.light,
       useMaterial3: true,
-      fontFamily: 'Poppins',
-      scaffoldBackgroundColor: AppColors.creme,
+      scaffoldBackgroundColor: AppColors.clairFond,
       colorScheme:
           ColorScheme.fromSeed(
             seedColor: AppColors.or,
@@ -71,14 +69,35 @@ ThemeData construireTheme({bool sombre = true}) {
             primary: AppColors.or,
             onPrimary: const Color(0xFF2A1704),
             secondary: AppColors.terre,
-            surface: AppColors.creme,
+            onSecondary: Colors.white,
+            surface: AppColors.clairCarte,
+            onSurface: AppColors.clairTexte,
+            error: AppColors.terre,
           ),
     );
 
     return base.copyWith(
       textTheme: GoogleFonts.poppinsTextTheme(base.textTheme).apply(
-        bodyColor: AppColors.foret,
-        displayColor: AppColors.foret,
+        bodyColor: AppColors.clairTexte,
+        displayColor: AppColors.clairTexte,
       ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        foregroundColor: AppColors.clairTexte,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(54),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
+        ),
+      ),
+      cardColor: AppColors.clairCarte,
+      dividerColor: AppColors.clairBordure,
     );
   }

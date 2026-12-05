@@ -111,27 +111,35 @@ class CasePlateau extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedScale(
-          scale: active ? 1.14 : 1.0,
-          duration: const Duration(milliseconds: 120),
+          scale: active ? 1.18 : 1.0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutBack,
           child: AspectRatio(
             aspectRatio: 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: bordure, width: 2.5),
+                border: Border.all(color: bordure, width: active ? 3.0 : 2.5),
                 gradient: const RadialGradient(
                   center: Alignment(0, -0.3),
                   colors: [Color(0xFF2B170A), Color(0xFF1A0D05)],
                 ),
-                boxShadow: capturee
-                    ? [
-                        BoxShadow(
-                          color: AppColors.terre.withValues(alpha: 0.7),
-                          blurRadius: 16,
-                        ),
-                      ]
-                    : null,
+                boxShadow: [
+                  if (capturee)
+                    BoxShadow(
+                      color: AppColors.terre.withValues(alpha: 0.8),
+                      blurRadius: 20,
+                      spreadRadius: 2,
+                    ),
+                  if (active)
+                    BoxShadow(
+                      color: AppColors.or.withValues(alpha: 0.6),
+                      blurRadius: 18,
+                      spreadRadius: 1,
+                    ),
+                ],
               ),
               child: ClipOval(
                 child: Stack(
@@ -142,17 +150,23 @@ class CasePlateau extends StatelessWidget {
                       child: FractionallySizedBox(
                         widthFactor: 1,
                         heightFactor: remplissage,
-                        child: ColoredBox(
-                          color: AppColors.or.withValues(alpha: 0.4),
+                        child: Container(
+                          color: AppColors.or.withValues(alpha: 0.45),
                         ),
                       ),
                     ),
-                    Text(
-                      '$graines',
-                      style: const TextStyle(
-                        color: AppColors.creme,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 150),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: Text(
+                        '$graines',
+                        key: ValueKey<int>(graines),
+                        style: const TextStyle(
+                          color: AppColors.creme,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                   ],

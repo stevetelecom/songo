@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/notifications/notification_service.dart';
 import '../../../data/models/reglages.dart';
 import '../../../data/repositories/reglages_repository.dart';
 
@@ -40,6 +41,14 @@ class ReglagesNotifier extends Notifier<Reglages> {
   }
 
   Future<void> setNotifications(bool valeur) async {
+    if (valeur) {
+      // Demande la permission système avant d'activer.
+      final accorde = await ServiceNotifications.demanderPermission();
+      if (!accorde) {
+        // L'utilisateur a refusé : on ne change pas le réglage.
+        return;
+      }
+    }
     state = state.copyWith(notifications: valeur);
     await ref.read(reglagesRepositoryProvider).sauvegarder(state);
   }

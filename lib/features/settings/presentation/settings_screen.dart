@@ -32,7 +32,8 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             title: Text(t[Cle.vibrations]),
             value: reglages.vibrations,
-            onChanged: (v) => ref.read(reglagesProvider.notifier).setVibrations(v),
+            onChanged: (v) =>
+                ref.read(reglagesProvider.notifier).setVibrations(v),
           ),
           _SectionTitre(texte: t[Cle.langue]),
           DropdownButtonFormField<String>(
@@ -47,24 +48,28 @@ class SettingsScreen extends ConsumerWidget {
             ],
             onChanged: (v) => ref.read(reglagesProvider.notifier).setLangue(v!),
           ),
-          _SectionTitre(texte: 'Thème'),
+          _SectionTitre(texte: t[Cle.theme]),
           SwitchListTile(
-            title: const Text('Sombre'),
+            title: Text(t[Cle.themeSombre]),
             value: isSombre,
-            onChanged: (v) => ref.read(reglagesProvider.notifier).setThemeSombre(v),
-            secondary: const Icon(Icons.dark_mode),
+            onChanged: (v) =>
+                ref.read(reglagesProvider.notifier).setThemeSombre(v),
+            secondary: Icon(isSombre ? Icons.dark_mode : Icons.light_mode),
           ),
-          _SectionTitre(texte: 'Notifications'),
+          _SectionTitre(texte: t[Cle.notifications]),
           SwitchListTile(
-            title: const Text('Activer les notifications'),
+            title: Text(t[Cle.notifications]),
             value: reglages.notifications,
-            onChanged: (v) => ref.read(reglagesProvider.notifier).setNotifications(v),
+            onChanged: (v) =>
+                ref.read(reglagesProvider.notifier).setNotifications(v),
+            secondary: const Icon(Icons.notifications),
           ),
-          _SectionTitre(texte: 'Basses'),
+          _SectionTitre(texte: t[Cle.basses]),
           SwitchListTile(
-            title: const Text('Effets sonores renforcés en basses'),
+            title: Text(t[Cle.basses]),
             value: reglages.basse,
             onChanged: (v) => ref.read(reglagesProvider.notifier).setBasse(v),
+            secondary: const Icon(Icons.graphic_eq),
           ),
         ],
       ),
