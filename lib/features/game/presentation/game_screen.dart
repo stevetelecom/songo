@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/textes.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../engine/game_state.dart';
 import '../../../engine/songo_ai.dart';
 import '../../profile/application/profile_provider.dart';
+import '../../settings/application/settings_provider.dart';
 import '../application/game_controller.dart';
 import 'plateau.dart';
 
@@ -170,6 +172,17 @@ class GameScreen extends ConsumerWidget {
           gagnant == Player.sud ? t[Cle.victoireSud] : t[Cle.victoireNord];
     }
     final s = ui.scoresFinaux;
+    final reglages = ref.read(reglagesProvider);
+    unawaited(
+      ServiceNotifications.notifierFinDePartie(
+        notificationsActives: reglages.notifications,
+        titre: titre,
+        corps: t.format(Cle.scoreFinal, {
+          'sud': '${s[0]}',
+          'nord': '${s[1]}',
+        }),
+      ),
+    );
     showDialog<void>(
       context: context,
       barrierDismissible: false,

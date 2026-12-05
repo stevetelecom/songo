@@ -8,6 +8,7 @@ class Reglages {
     this.langue = 'fr',
     this.themeSombre = true,
     this.notifications = true,
+    this.basse = false,
   });
 
   final bool sons;
@@ -22,12 +23,16 @@ class Reglages {
   /// Notifications activées (rappels, fin de partie).
   final bool notifications;
 
+  /// Effets sonores renforcés en basses.
+  final bool basse;
+
   Reglages copyWith({
     bool? sons,
     bool? vibrations,
     String? langue,
     bool? themeSombre,
     bool? notifications,
+    bool? basse,
   }) {
     return Reglages(
       sons: sons ?? this.sons,
@@ -35,6 +40,7 @@ class Reglages {
       langue: langue ?? this.langue,
       themeSombre: themeSombre ?? this.themeSombre,
       notifications: notifications ?? this.notifications,
+      basse: basse ?? this.basse,
     );
   }
 
@@ -42,8 +48,9 @@ class Reglages {
         'sons': sons,
         'vibrations': vibrations,
         'langue': langue,
-        'themeSombre': themeSombre,
-        'notifications': notifications,
+              'themeSombre': themeSombre,
+      'notifications': notifications,
+      'basse': basse,
       };
 
   factory Reglages.fromJson(Map<String, dynamic> json) {
@@ -53,6 +60,7 @@ class Reglages {
       langue: json['langue'] as String? ?? 'fr',
       themeSombre: json['themeSombre'] as bool? ?? true,
       notifications: json['notifications'] as bool? ?? true,
+      basse: json['basse'] as bool? ?? false,
     );
   }
 

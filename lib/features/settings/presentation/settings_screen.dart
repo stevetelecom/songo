@@ -36,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           _SectionTitre(texte: t[Cle.langue]),
           DropdownButtonFormField<String>(
-            value: reglages.langue,
+            initialValue: reglages.langue,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -59,6 +59,12 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Activer les notifications'),
             value: reglages.notifications,
             onChanged: (v) => ref.read(reglagesProvider.notifier).setNotifications(v),
+          ),
+          _SectionTitre(texte: 'Basses'),
+          SwitchListTile(
+            title: const Text('Effets sonores renforcés en basses'),
+            value: reglages.basse,
+            onChanged: (v) => ref.read(reglagesProvider.notifier).setBasse(v),
           ),
         ],
       ),

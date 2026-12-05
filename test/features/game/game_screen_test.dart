@@ -15,7 +15,7 @@ import 'package:songo/features/settings/application/settings_provider.dart';
 /// Service de sons muet : aucun accès au moteur audio pendant les tests.
 class _SonsMuets implements ServiceSons {
   @override
-  Future<void> jouer(EffetSonore effet) async {}
+  Future<void> jouer(EffetSonore effet, {bool basse = false}) async {}
 }
 
 /// État de partie construit pour les tests, sans IA ni aléatoire.

@@ -147,13 +147,13 @@ class PartieController extends Notifier<PartieUi> {
   }
 
   /// Joue un effet sonore embarqué si le réglage « Sons » est actif.
-  void _jouerSon(EffetSonore effet) {
+  void _jouerSon(EffetSonore effet, {bool basse = false}) {
     if (!_reglagesActuels().sons) {
       return;
     }
     try {
       final service = ref.read(serviceSonsProvider);
-      unawaited(service.jouer(effet).catchError((Object _) {}));
+      unawaited(service.jouer(effet, basse: basse).catchError((Object _) {}));
     } catch (_) {
       // Aucun son disponible : le jeu continue.
     }
@@ -178,7 +178,7 @@ class PartieController extends Notifier<PartieUi> {
 
   void _feedbackCapture() {
     _vibrer(HapticFeedback.mediumImpact);
-    _jouerSon(EffetSonore.capture);
+    _jouerSon(EffetSonore.capture, basse: _reglagesActuels().basse);
   }
 
   void _feedbackGraine() {
@@ -187,7 +187,7 @@ class PartieController extends Notifier<PartieUi> {
 
   void _feedbackFin() {
     _vibrer(HapticFeedback.heavyImpact);
-    _jouerSon(EffetSonore.fin);
+    _jouerSon(EffetSonore.fin, basse: _reglagesActuels().basse);
   }
 
   Future<void> _executer(int depart, int gen) async {

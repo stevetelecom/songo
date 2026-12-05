@@ -43,6 +43,11 @@ class ReglagesNotifier extends Notifier<Reglages> {
     state = state.copyWith(notifications: valeur);
     await ref.read(reglagesRepositoryProvider).sauvegarder(state);
   }
+
+  Future<void> setBasse(bool valeur) async {
+    state = state.copyWith(basse: valeur);
+    await ref.read(reglagesRepositoryProvider).sauvegarder(state);
+  }
 }
 
 final reglagesProvider =

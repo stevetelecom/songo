@@ -26,6 +26,42 @@ class HomeContent extends ConsumerStatefulWidget {
   ConsumerState<HomeContent> createState() => _HomeContentState();
 }
 
+/// Animation de fondu pour l'accueil.
+class _FadeIn extends StatefulWidget {
+  const _FadeIn({required this.child});
+  final Widget child;
+
+  @override
+  State<_FadeIn> createState() => _FadeInState();
+}
+
+class _FadeInState extends State<_FadeIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(opacity: _opacity, child: widget.child);
+  }
+}
+
 class _HomeContentState extends ConsumerState<HomeContent> {
   Mode _mode = Mode.solo;
   Niveau _niveau = Niveau.moyen;
@@ -33,7 +69,8 @@ class _HomeContentState extends ConsumerState<HomeContent> {
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(textesProvider);
-    return Center(
+    return _FadeIn(
+      child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: ListView(
@@ -120,6 +157,7 @@ class _HomeContentState extends ConsumerState<HomeContent> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }

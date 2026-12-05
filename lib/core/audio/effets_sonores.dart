@@ -8,7 +8,7 @@ enum EffetSonore { semis, capture, fin }
 
 /// Contrat de lecture des sons, injectable dans les tests.
 abstract class ServiceSons {
-  Future<void> jouer(EffetSonore effet);
+  Future<void> jouer(EffetSonore effet, {bool basse = false});
 }
 
 /// Lecteur d'effets embarqués dans `assets/sounds/`.
@@ -25,15 +25,22 @@ class EffetsSonores implements ServiceSons {
     EffetSonore.fin: 'sounds/fin.wav',
   };
 
+  static const Map<EffetSonore, String> _fichiersBasse = <EffetSonore, String>{
+    EffetSonore.semis: 'sounds/semis_bas.wav',
+    EffetSonore.capture: 'sounds/capture_bas.wav',
+    EffetSonore.fin: 'sounds/fin_bas.wav',
+  };
+
   @override
-  Future<void> jouer(EffetSonore effet) async {
+  Future<void> jouer(EffetSonore effet, {bool basse = false}) async {
     try {
       final lecteur = _lecteurs.putIfAbsent(
         effet,
         () => AudioPlayer()..setReleaseMode(ReleaseMode.stop),
       );
       await lecteur.stop();
-      await lecteur.play(AssetSource(_fichiers[effet]!));
+      final fichier = basse ? _fichiersBasse[effet]! : _fichiers[effet]!;
+      await lecteur.play(AssetSource(fichier));
     } catch (_) {
       // Un appareil sans audio ne doit jamais bloquer le jeu.
     }
