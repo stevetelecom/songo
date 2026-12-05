@@ -161,7 +161,7 @@ dialog::backdrop{background:#000b}
 <!-- PROFIL -->
 <section class="sc" id="profile">
   <div class="cd" style="text-align:center"><span class="m" style="font-size:56px;color:var(--or);width:auto">account_circle</span><h3 id="pn" style="font-size:18px"></h3>
-  <button class="bt sec" id="lgo"><span class="m">login</span>Se connecter</button></div>
+  <button class="bt sec" id="lgo"><span class="m">edit</span>Changer de pseudo</button></div>
   <div class="cd stat"><div><b id="sg">0</b><span class="mu">Parties</span></div><div><b id="sw">0</b><span class="mu">Victoires</span></div><div><b id="sc2">0</b><span class="mu">Graines</span></div></div>
   <div class="cd"><h3>Paramètres</h3>
     <label class="sw">Sons<input type="checkbox" id="tS"></label>
@@ -179,11 +179,10 @@ dialog::backdrop{background:#000b}
 </div>
 
 <dialog id="lg">
-  <h3 style="font:800 20px Fraunces,serif">Connexion</h3>
-  <p class="mu">Compte joueur : historique et classement.</p>
-  <div class="fld"><span class="m">mail</span><input id="em" type="email" placeholder="Adresse email" maxlength="80" autocomplete="email"></div>
-  <div class="fld"><span class="m">lock</span><input id="pw" type="password" placeholder="Mot de passe" maxlength="64" autocomplete="current-password"><button id="eye" aria-label="Afficher le mot de passe"><span class="m">visibility</span></button></div>
-  <button class="bt pr" id="lgOk">Se connecter</button>
+  <h3 style="font:800 20px Fraunces,serif">Mon pseudo</h3>
+  <p class="mu">Enregistré uniquement sur ton appareil.</p>
+  <div class="fld"><span class="m">person</span><input id="pseudo" type="text" placeholder="Ton pseudo" maxlength="16" autocomplete="nickname"></div>
+  <button class="bt pr" id="lgOk">Enregistrer</button>
   <button class="bt sec" id="lgNo">Annuler</button>
 </dialog>
 <dialog id="res"><h3 id="rt" style="font:800 24px Fraunces,serif"></h3><p class="mu" id="rp" style="margin-top:6px"></p>
@@ -299,17 +298,13 @@ function stats(){$("#pn").textContent=ST.name;$("#sg").textContent=ST.g;$("#sw")
 $("#tS").onchange=e=>{ST.snd=+e.target.checked;save();toast("Sons "+(ST.snd?"activés":"coupés"),"volume_up")};
 $("#tV").onchange=e=>{ST.vib=+e.target.checked;save();toast("Vibrations "+(ST.vib?"activées":"coupées"),"vibration")};
 $("#lang").onchange=e=>toast("Langue : "+e.target.value,"language");
-$("#lgo").onclick=()=>$("#lg").showModal();$("#lgNo").onclick=()=>$("#lg").close();
-$("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye .m").textContent=h?"visibility_off":"visibility"};
+$("#lgo").onclick=()=>{$("#pseudo").value=ST.name;$("#lg").showModal()};$("#lgNo").onclick=()=>$("#lg").close();
 /* Validation stricte des champs avant tout traitement */
-$("#lgOk").onclick=()=>{const em=$("#em").value.trim(),pw=$("#pw").value;
-  if(!/^[^\s@<>"'\\]{1,64}@[^\s@<>"'\\]{1,64}\.[A-Za-z]{2,}$/.test(em))return toast("Adresse email invalide","error");
-  if(pw.length<8||!/\d/.test(pw)||!/[A-Za-z]/.test(pw))return toast("Mot de passe : 8 caractères, lettres et chiffres","error");
-  ST.name=em.split("@")[0].replace(/[^\w.-]/g,"").slice(0,16)||"Joueur";save();$("#pw").value="";$("#lg").close();stats();toast("Connexion réussie")};
+$("#lgOk").onclick=()=>{const v=$("#pseudo").value.trim();if(!/^[A-Za-zÀ-ÿ0-9 _.-]{2,16}$/.test(v))return toast("Pseudo : 2 à 16 caractères (lettres, chiffres, espace, point, tiret)","error");ST.name=v;save();$("#lg").close();stats();toast("Pseudo enregistré")};
 
 /* ===== Installation PWA ===== */
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
-$("#inst").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null}else toast("Utilise le menu du navigateur : Installer l’application","info")};
+$("#inst").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null}else toast(/iPhone|iPad|iPod/.test(navigator.userAgent)?"Sur iPhone : touche Partager, puis Sur l’écran d’accueil":"Utilise le menu du navigateur : Installer l’application","info")};
 addEventListener("appinstalled",()=>toast("Songo est installé"));
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
