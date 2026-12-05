@@ -16,6 +16,7 @@ class RulesConfig {
     this.restrictionCase7 = true,
     this.captureCase1ApresTourComplet = 1,
     this.grainesFinPartie = 10,
+    this.coupsMaxSansPrise = 100,
   });
 
   final int casesParCamp;
@@ -50,6 +51,10 @@ class RulesConfig {
 
   /// La partie s'arrête quand il reste moins de ce nombre de graines.
   final int grainesFinPartie;
+
+  /// Nombre maximal de coups consécutifs sans capture avant la fin de partie.
+  /// Protège des parties qui ne se terminent jamais (match nul).
+  final int coupsMaxSansPrise;
 
   /// Score maximal pour lequel la partie est déclarée nulle.
   int get seuilMatchNul => seuilVictoire - 1;

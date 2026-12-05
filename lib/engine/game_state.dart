@@ -15,6 +15,7 @@ class GameState {
     required List<int> greniers,
     required this.courant,
     this.dernierJoueur,
+    this.coupsSansPrise = 0,
   }) : cases = List.unmodifiable(cases),
        greniers = List.unmodifiable(greniers);
 
@@ -38,6 +39,10 @@ class GameState {
 
   /// Dernier joueur ayant joué (information d'affichage).
   final Player? dernierJoueur;
+
+  /// Coups consécutifs joués sans aucune capture (garde-fou anti-partie
+  /// infinie : au-delà de [RulesConfig.coupsMaxSansPrise], la partie est nulle).
+  final int coupsSansPrise;
 }
 
 /// Résultat d'un coup : le nouvel état et le détail utile à l'animation.

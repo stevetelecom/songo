@@ -111,10 +111,12 @@ La partie s'arrête dès que :
 | Un joueur a récolté au moins 40 graines | Il gagne |
 | Il reste moins de 10 graines sur le plateau | Les graines de chaque camp reviennent à son propriétaire |
 | La solidarité est impossible (un camp est vide et ne peut être alimenté) | Les graines restantes reviennent au propriétaire du camp où elles se trouvent |
+| 100 coups consécutifs sans aucune capture | Garde-fou anti-partie infinie : la partie s'arrête (match nul dans la quasi-totalité des cas) ; les graines restantes reviennent au propriétaire de leur camp |
 
 - **Victoire :** au moins 40 graines sur 70.
 - **Match nul :** aucun joueur ne dépasse 39 graines (un score de 38 à 32 est donc nul).
-- **Invariant :** à tout moment, graines du plateau + scores = 70.
+- **Invariant :** à tout moment, graines du plateau + scores = 70 ;
+- **Garde-fou :** un compteur de coups consécutifs sans capture est tenu dans `GameState`. À 100 coups, la partie s'arrête pour éviter qu'une position bloquée ne fasse durer la partie indéfiniment ; une capture remet le compteur à zéro.
 
 ### 5.8 Paramétrage (objet RulesConfig)
 | Paramètre | Défaut |
@@ -130,6 +132,7 @@ La partie s'arrête dès que :
 | seuilNourrir | 7 |
 | restrictionCase7 | oui |
 | grainesFinPartie (seuil bas) | 10 |
+| coupsMaxSansPrise (garde-fou) | 100 |
 | seuilMatchNul | 39 |
 
 ## 6. Exigences fonctionnelles
@@ -243,6 +246,8 @@ docs/          cahier des charges
 ## 13. Identité visuelle
 
 Palette : vert forêt profond (fond), brun bois (plateau), or (graines et actions), rouge terre (captures), crème (texte clair). Police Poppins pour l'interface, Fraunces pour les titres. Icônes Material uniquement. Fond animé discret de graines. Logo : plateau de Songo stylisé. Toasts de confirmation pour les actions.
+
+**Polices et hors-ligne.** Les fontes Poppins (400, 500, 600, 700) et Fraunces sont embarquées dans `assets/fonts/` et déclarées dans `pubspec.yaml` : elles sont chargées depuis l'APK, sans aucun téléchargement au démarrage. L'application s'affiche donc correctement en mode avion ; aucune requête réseau n'est effectuée pour les polices.
 
 ## 14. Qualité et livrables
 

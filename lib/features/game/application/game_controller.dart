@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/audio/effets_sonores.dart';
 import '../../../data/models/reglages.dart';
 import '../../settings/application/settings_provider.dart';
 
@@ -145,41 +146,48 @@ class PartieController extends Notifier<PartieUi> {
     }
   }
 
+  /// Joue un effet sonore embarqué si le réglage « Sons » est actif.
+  void _jouerSon(EffetSonore effet) {
+    if (!_reglagesActuels().sons) {
+      return;
+    }
+    try {
+      final service = ref.read(serviceSonsProvider);
+      unawaited(service.jouer(effet).catchError((Object _) {}));
+    } catch (_) {
+      // Aucun son disponible : le jeu continue.
+    }
+  }
+
+  /// Déclenche une vibration si le réglage « Vibrations » est actif.
+  void _vibrer(Future<void> Function() action) {
+    if (!_reglagesActuels().vibrations) {
+      return;
+    }
+    try {
+      unawaited(action().catchError((Object _) {}));
+    } catch (_) {
+      // Certains appareils n'exposent pas le retour haptique.
+    }
+  }
+
   void _feedbackCoup() {
-    final r = _reglagesActuels();
-    if (r.vibrations) {
-      try {
-        HapticFeedback.lightImpact();
-      } catch (_) {}
-    }
-    if (r.sons) {
-      try {
-        SystemSound.play(SystemSoundType.click);
-      } catch (_) {}
-    }
+    _vibrer(HapticFeedback.lightImpact);
+    _jouerSon(EffetSonore.semis);
   }
 
   void _feedbackCapture() {
-    final r = _reglagesActuels();
-    if (r.vibrations) {
-      try {
-        HapticFeedback.mediumImpact();
-      } catch (_) {}
-    }
-    if (r.sons) {
-      try {
-        SystemSound.play(SystemSoundType.alert);
-      } catch (_) {}
-    }
+    _vibrer(HapticFeedback.mediumImpact);
+    _jouerSon(EffetSonore.capture);
   }
 
   void _feedbackGraine() {
-    final r = _reglagesActuels();
-    if (r.vibrations) {
-      try {
-        HapticFeedback.selectionClick();
-      } catch (_) {}
-    }
+    _vibrer(HapticFeedback.selectionClick);
+  }
+
+  void _feedbackFin() {
+    _vibrer(HapticFeedback.heavyImpact);
+    _jouerSon(EffetSonore.fin);
   }
 
   Future<void> _executer(int depart, int gen) async {
@@ -232,6 +240,9 @@ class PartieController extends Notifier<PartieUi> {
 
     final etatFinal = resultat.etat;
     final fin = moteurJeu.estTerminee(etatFinal);
+    if (fin) {
+      _feedbackFin();
+    }
     state = state.copyWith(
       etat: etatFinal,
       affichage: List<int>.of(etatFinal.cases),

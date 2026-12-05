@@ -103,10 +103,14 @@ class SongoEngine {
   }
 
   /// La partie est finie quand un joueur atteint le seuil, quand il reste
-  /// moins de [RulesConfig.grainesFinPartie] graines sur le plateau, ou quand
-  /// le joueur courant ne peut plus jouer.
+  /// moins de [RulesConfig.grainesFinPartie] graines sur le plateau, quand le
+  /// joueur courant ne peut plus jouer, ou quand [RulesConfig.coupsMaxSansPrise]
+  /// coups consécutifs ont été joués sans capture (partie nulle).
   bool estTerminee(GameState etat) {
     if (etat.greniers.any((g) => g >= config.seuilVictoire)) {
+      return true;
+    }
+    if (etat.coupsSansPrise >= config.coupsMaxSansPrise) {
       return true;
     }
     final totalPlateau = etat.cases.fold<int>(0, (a, b) => a + b);
@@ -154,6 +158,7 @@ class SongoEngine {
           greniers: greniers,
           courant: adv,
           dernierJoueur: joueur,
+          coupsSansPrise: etat.coupsSansPrise + 1,
         ),
         chemin: chemin,
         captures: const <int>[],
@@ -225,6 +230,8 @@ class SongoEngine {
         greniers: greniers,
         courant: adv,
         dernierJoueur: joueur,
+        // Un coup qui capture remet le compteur à zéro.
+        coupsSansPrise: totalRetire > 0 ? 0 : etat.coupsSansPrise + 1,
       ),
       chemin: chemin,
       captures: captures,
@@ -244,7 +251,9 @@ class SongoEngine {
     }
     final totalPlateau = etat.cases.fold<int>(0, (a, b) => a + b);
     final terminee =
-        totalPlateau < config.grainesFinPartie || coupsLegaux(etat).isEmpty;
+        totalPlateau < config.grainesFinPartie ||
+        etat.coupsSansPrise >= config.coupsMaxSansPrise ||
+        coupsLegaux(etat).isEmpty;
     if (!terminee) {
       return scores;
     }

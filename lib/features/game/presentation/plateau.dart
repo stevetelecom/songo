@@ -49,6 +49,7 @@ class Plateau extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: CasePlateau(
+                key: Key('case-$i'),
                 index: i,
                 graines: ui.affichage[i],
                 jouable: jouables.contains(i),

@@ -12,12 +12,14 @@ GameState etat(
   Player courant = Player.sud,
   List<int> greniers = const [0, 0],
   Player? dernier,
+  int coupsSansPrise = 0,
 }) {
   return GameState(
     cases: [...sud, ...nord],
     greniers: greniers,
     courant: courant,
     dernierJoueur: dernier,
+    coupsSansPrise: coupsSansPrise,
   );
 }
 
@@ -176,6 +178,39 @@ void main() {
     expect(moteur.estTerminee(s), isTrue);
     expect(moteur.scoresFinaux(s), [38, 32]);
     expect(moteur.vainqueur(s), isNull);
+  });
+
+  test('garde-fou : partie nulle après 100 coups sans prise', () {
+    final s = etat(
+      [5, 5, 5, 5, 5, 5, 5],
+      [5, 5, 5, 5, 5, 5, 5],
+      coupsSansPrise: 99,
+    );
+    final r = moteur.jouer(s, 0);
+    expect(r.grainesCapturees, 0);
+    expect(r.etat.coupsSansPrise, 100);
+    expect(moteur.estTerminee(r.etat), isTrue);
+    // Aucun joueur ne dépasse 39 graines : la partie est nulle.
+    expect(moteur.vainqueur(r.etat), isNull);
+  });
+
+  test('une capture remet le compteur de coups sans prise à zéro', () {
+    final s = etat(
+      [0, 0, 0, 0, 0, 3, 0],
+      [0, 1, 0, 5, 0, 0, 0],
+      coupsSansPrise: 40,
+    );
+    final r = moteur.jouer(s, 5);
+    expect(r.grainesCapturees, 2);
+    expect(r.etat.coupsSansPrise, 0);
+  });
+
+  test('le compteur de coups sans prise démarre à zéro', () {
+    final s = GameState.initial(const RulesConfig());
+    expect(s.coupsSansPrise, 0);
+    expect(const RulesConfig().coupsMaxSansPrise, 100);
+    final r = moteur.jouer(s, 0);
+    expect(r.etat.coupsSansPrise, 1);
   });
 
   test('fin de partie : seuil de victoire atteint', () {
