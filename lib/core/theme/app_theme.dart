@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Style des grands titres (Fraunces embarquée).
-TextStyle styleTitre(double taille) => TextStyle(
-  fontFamily: 'Fraunces',
+/// Style des grands titres (Fraunces embarquée, servie hors-ligne).
+TextStyle styleTitre(double taille) => GoogleFonts.fraunces(
   fontSize: taille,
   fontWeight: FontWeight.w800,
   color: AppColors.texte,
@@ -16,7 +16,6 @@ ThemeData construireTheme() {
   final base = ThemeData(
     brightness: Brightness.dark,
     useMaterial3: true,
-    fontFamily: 'Poppins',
     scaffoldBackgroundColor: AppColors.foret,
     colorScheme:
         ColorScheme.fromSeed(
@@ -31,10 +30,9 @@ ThemeData construireTheme() {
   );
 
   return base.copyWith(
-    textTheme: base.textTheme.apply(
+    textTheme: GoogleFonts.poppinsTextTheme(base.textTheme).apply(
       bodyColor: AppColors.texte,
       displayColor: AppColors.texte,
-      fontFamily: 'Poppins',
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -45,8 +43,7 @@ ThemeData construireTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(
-          fontFamily: 'Poppins',
+        textStyle: GoogleFonts.poppins(
           fontWeight: FontWeight.w600,
           fontSize: 15,
         ),

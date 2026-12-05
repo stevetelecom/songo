@@ -37,6 +37,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   shared_preferences: ^2.5.6
   audioplayers: ^6.8.1
+  google_fonts: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -64,28 +65,12 @@ flutter:
 
   # Assets embarqués (polices, sons, images).
   assets:
-    - assets/fonts/
+    - assets/google_fonts/
     - assets/images/
     - assets/sounds/
 
-  # Polices embarquées (hors-ligne).
-  fonts:
-    - family: Poppins
-      fonts:
-        - asset: assets/fonts/Poppins-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Poppins-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Poppins-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Poppins-Bold.ttf
-          weight: 700
-    - family: Fraunces
-      fonts:
-        - asset: assets/fonts/Fraunces.ttf
-          weight: 700
-        - asset: assets/fonts/Fraunces.ttf
-          weight: 800
+  # Polices embarquées avec les noms attendus par le paquet google_fonts
+  # (Poppins-Regular.ttf, Fraunces-Bold.ttf...), servies hors-ligne.
 
 flutter_launcher_icons:
   android: true
