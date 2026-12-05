@@ -27,7 +27,7 @@ class GameState {
     );
   }
 
-  /// Graines par case (indices 0..13, sens de rotation horaire).
+  /// Graines par case (indices 0..13, dans l'ordre du circuit de semis).
   final List<int> cases;
 
   /// Graines capturées : [sud, nord].
@@ -36,7 +36,7 @@ class GameState {
   /// Joueur dont c'est le tour.
   final Player courant;
 
-  /// Dernier joueur ayant joué (reçoit les graines restantes en fin de partie).
+  /// Dernier joueur ayant joué (information d'affichage).
   final Player? dernierJoueur;
 }
 

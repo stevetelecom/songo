@@ -5,7 +5,7 @@
 | **Projet** | Songo (Songo'o) : application Flutter Android et version web installable (PWA) |
 | **Cadre** | Examen pratique, ESTLC Ambam, filière GSI |
 | **Auteur** | Samuel (Mekontso Olivier Steve), GitHub : stevetelecom |
-| **Version** | 1.1, 04 décembre 2026 |
+| **Version** | 1.2, 05 décembre 2026 |
 | **Rendu** | Mardi 08 décembre 2026, 12h00 |
 | **Statut** | Projet obligatoire |
 
@@ -53,33 +53,70 @@ Comptes utilisateurs, parties en ligne, classement, back-office, paiements, publ
 
 ## 5. Règles du jeu à implémenter
 
-> Les sources divergent sur certains détails. Les règles ci-dessous sont la référence du projet et sont toutes paramétrables dans le moteur (5.7) pour s'aligner sur l'énoncé de l'enseignant.
+> Référence : `regle_jeau_songo.md`, synthèse du Club Awalé (« Le Songo : règles du jeu », Ngoufo Gangnimaze). Les règles ci-dessous en sont la reprise fidèle. Le moteur reste paramétrable (5.8) pour s'aligner sur une éventuelle variante imposée par l'enseignant.
 
-### 5.1 Matériel et position initiale
-Plateau de 14 cases (7 par joueur, numérotées de 1 à 7), 5 graines par case, 70 graines au total, un grenier par joueur.
+### 5.1 Matériel, position et orientation
+- 2 joueurs : NORD et SUD ; 2 camps de 7 cases ; 5 graines par case ; 70 graines au total ; un grenier (score) par joueur.
+- Numérotation vue depuis SUD : NORD occupe N1→N7 (de gauche à droite), SUD occupe S7→S1 (de gauche à droite).
+- Face à son camp, chaque joueur a sa case 7 à sa gauche et sa case 1 à sa droite.
+- Premier joueur libre (tirage au sort) ; les tours alternent.
 
 ### 5.2 Déroulement d'un tour
-Les joueurs jouent à tour de rôle. Le joueur vide une de ses cases non vides et sème les graines une par une, sans sauter de case, dans le sens des aiguilles d'une montre, en bouclant sur les 14 cases. Un joueur doit jouer s'il le peut.
+1. Le joueur choisit une case non vide de son camp.
+2. Il ramasse toutes les graines de cette case et les dépose une à une, sans sauter de case.
+3. Dans son propre camp il avance de droite à gauche (vers sa case 7) ; dans le camp adverse il avance de gauche à droite (de la case 1 vers la case 7 adverse).
+4. Circuit de distribution :
+   `S1 → S2 → … → S7 → N1 → N2 → … → N7 → S1 → …`
+5. Après le semis : application des prises, vérification de la fin de partie, puis passage de la main.
 
-### 5.3 Semis de plus de 13 graines
-La case de départ est sautée et la distribution continue exclusivement dans le camp adverse jusqu'à épuisement.
+### 5.3 Semis de 14 graines ou plus (grande case)
+- Le joueur effectue un tour complet du plateau (13 graines) sans remplir sa case de départ.
+- Les graines restantes sont distribuées uniquement dans le camp adverse, à partir de la case 1 adverse.
+- S'il en reste encore après la case 7 adverse, la distribution reprend à la case 1 adverse jusqu'à épuisement.
+- Exemple : SUD joue S3 avec 16 graines → 13 graines de S4 à S2 (tout le plateau), puis N1, N2, N3 ; la dernière graine tombe en N3.
 
-### 5.4 Capture
-- La dernière graine tombe dans une case adverse contenant 1 à 3 graines avant le dépôt (2 à 4 après) : le joueur capture cette case ;
-- La capture se poursuit en chaîne sur les cases adverses précédentes contenant 2 à 4 graines ;
-- Les graines capturées vont dans le grenier du joueur ;
-- Pas de capture si la dernière graine tombe dans la première case adverse.
+### 5.4 Prises
+**Prise simple.** La dernière graine tombe dans le camp adverse, la case d'arrivée n'est pas la case 1 adverse, et cette case contient 2, 3 ou 4 graines après le dépôt : le joueur récolte toutes ses graines.
 
-### 5.5 Interdits et obligations
-- Une capture qui viderait tout le camp adverse est annulée ;
-- Si l'adversaire n'a plus de graines, le joueur doit lui en apporter ; si c'est impossible, la partie prend fin ;
-- Il est interdit de semer 1 ou 2 graines chez l'adversaire depuis sa case 7, sauf coup unique possible ;
+**Prise à la chaîne.** Après une prise, on remonte les cases précédentes du camp adverse ; chaque case contenant 2, 3 ou 4 graines est aussi récoltée. La chaîne s'arrête à la première case qui ne remplit pas la condition ou à la limite du camp adverse. La case 1 adverse peut être prise lorsqu'elle fait partie d'une chaîne commencée plus loin.
+
+**Arrivée sur la case 1 adverse.**
+
+| Situation | Résultat |
+|---|---|
+| Semis simple se terminant en case 1 adverse | Aucune prise, même à 2, 3 ou 4 graines |
+| Semis se terminant en case 1 adverse après au moins un tour complet (14, 21, 28, 35 graines…) | Récolte de la dernière graine uniquement |
+| Case 1 adverse atteinte en remontant une chaîne | Ses graines peuvent être prises |
+
+### 5.5 Solidarité
+Quand toutes les cases de l'adversaire sont vides, le joueur doit le nourrir :
+1. jouer un coup apportant au moins 7 graines dans le camp adverse ;
+2. si aucun coup ne le permet, jouer celui qui en apporte le maximum ;
+3. si aucun coup n'atteint le camp adverse, la partie s'arrête et les graines restantes reviennent au propriétaire du camp où elles se trouvent.
+
+Nombre de graines envoyées chez l'adversaire pour une case `k` contenant `n` graines :
+- `n ≤ 13` : `min(7, max(0, n − (7 − k)))` ;
+- `n ≥ 14` : `n − 6`.
+
+### 5.6 Interdits
+- **Case 7.** Il est interdit de semer seulement 1 ou 2 graines chez l'adversaire depuis sa case 7. Si le joueur y est contraint (par exemple par la solidarité), le coup est joué mais ces graines reviennent à l'adversaire. Une case 7 contenant 3 graines ou plus est libre.
+- **Vider le camp adverse.** Il est interdit de vider complètement le camp adverse par une prise. Le coup est joué (les graines sont semées) mais aucune prise n'est effectuée.
 - Le moteur ne propose que les coups légaux.
 
-### 5.6 Fin de partie
-La partie s'arrête à 40 graines capturées (paramétrable) ou lorsqu'un joueur ne peut plus jouer. Les graines restantes vont au joueur qui a joué en dernier. Le plus gros total gagne ; égalité : match nul.
+### 5.7 Fin de partie et résultat
+La partie s'arrête dès que :
 
-### 5.7 Paramétrage (objet RulesConfig)
+| Cas | Traitement |
+|---|---|
+| Un joueur a récolté au moins 40 graines | Il gagne |
+| Il reste moins de 10 graines sur le plateau | Les graines de chaque camp reviennent à son propriétaire |
+| La solidarité est impossible (un camp est vide et ne peut être alimenté) | Les graines restantes reviennent au propriétaire du camp où elles se trouvent |
+
+- **Victoire :** au moins 40 graines sur 70.
+- **Match nul :** aucun joueur ne dépasse 39 graines (un score de 38 à 32 est donc nul).
+- **Invariant :** à tout moment, graines du plateau + scores = 70.
+
+### 5.8 Paramétrage (objet RulesConfig)
 | Paramètre | Défaut |
 |---|---|
 | casesParCamp / grainesInitiales | 7 / 5 |
@@ -87,9 +124,13 @@ La partie s'arrête à 40 graines capturées (paramétrable) ou lorsqu'un joueur
 | captureMin / captureMax | 2 / 4 |
 | grandSemisSeuil | 13 |
 | capturePremiereCaseAdverse | interdite |
+| captureCase1ApresTourComplet | 1 graine |
 | annulerCaptureTotale | oui |
 | obligationNourrir | oui |
+| seuilNourrir | 7 |
 | restrictionCase7 | oui |
+| grainesFinPartie (seuil bas) | 10 |
+| seuilMatchNul | 39 |
 
 ## 6. Exigences fonctionnelles
 
@@ -243,4 +284,4 @@ Cahier des charges, maquette interactive (PWA), code source Flutter sur GitHub, 
 
 ## 18. Sources
 
-Règles : clubawale.com, songoj.com, wiki Mancala (Songo Ewondo), BoardGameGeek, Escale à jeux. Contexte culturel : Journal du Cameroun, Cameroon Tribune, Le360 Afrique. Existant : Songo Online (iOS). Classification : notice RAMEAU de la BnF.
+Règles (référence du projet) : Club Awalé, « Le Songo : règles du jeu » (Ngoufo Gangnimaze), clubawale.com/post/comment-jouer-le-songo ; également songoj.com, wiki Mancala (Songo Ewondo), BoardGameGeek, Escale à jeux. Contexte culturel : Journal du Cameroun, Cameroon Tribune, Le360 Afrique. Existant : Songo Online (iOS). Classification : notice RAMEAU de la BnF.

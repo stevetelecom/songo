@@ -81,13 +81,69 @@ void main() {
     expect(r.chemin.length, 14);
     expect(r.etat.cases[0], 0);
     expect(r.etat.cases.sublist(1, 7).every((x) => x == 1), isTrue);
-    expect(r.etat.cases[7], 2);
+    // 14 graines : la dernière tombe en N1 et le grand semis récolte 1 graine.
+    expect(r.etat.cases[7], 1);
     expect(r.etat.cases.sublist(8).every((x) => x == 1), isTrue);
+    expect(r.captures, [7]);
+    expect(r.etat.greniers[0], 1);
   });
 
-  test('obligation de nourrir un adversaire sans graines', () {
-    final s = etat([3, 0, 0, 0, 0, 2, 0], [0, 0, 0, 0, 0, 0, 0]);
-    expect(moteur.coupsLegaux(s), [5]);
+  test('T03 : S3 avec 16 graines se termine en N3', () {
+    final s = etat([0, 0, 16, 0, 0, 0, 0], [0, 0, 5, 0, 0, 0, 0]);
+    final r = moteur.jouer(s, 2);
+    expect(r.chemin.length, 16);
+    expect(r.chemin.last, 9); // N3
+    expect(r.etat.cases[2], 0);
+    // N3 = 5 + 1 (tour complet) + 1 (reste) = 7, donc pas de prise.
+    expect(r.etat.cases[9], 7);
+    expect(r.captures, isEmpty);
+  });
+
+  test('T05 : S7 avec 14 graines récolte 1 graine en N1', () {
+    final s = etat([0, 0, 0, 0, 0, 0, 14], [0, 0, 0, 0, 0, 0, 0]);
+    final r = moteur.jouer(s, 6);
+    expect(r.chemin.last, 7); // N1
+    expect(r.captures, [7]);
+    expect(r.etat.cases[7], 1);
+    expect(r.etat.greniers[0], 1);
+  });
+
+  test('case 1 après tour complet : la prise partielle respecte l interdit', () {
+    final s = etat([0, 0, 0, 0, 0, 0, 14], [0, 0, 5, 0, 0, 0, 0]);
+    final r = moteur.jouer(s, 6);
+    expect(r.captures, [7]);
+    expect(r.etat.cases[7], 1);
+    expect(r.etat.greniers[0], 1);
+  });
+
+  test('solidarité : priorité aux coups apportant au moins 7 graines', () {
+    final s = etat([14, 2, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]);
+    expect(moteur.coupsLegaux(s), [0]);
+  });
+
+  test('solidarité : sinon on joue le coup qui apporte le maximum', () {
+    final s = etat([2, 0, 0, 0, 0, 3, 6], [0, 0, 0, 0, 0, 0, 0]);
+    // S7 apporte 6 graines, S6 en apporte 2, S1 aucune.
+    expect(moteur.coupsLegaux(s), [6]);
+  });
+
+  test('solidarité impossible : la partie est terminée', () {
+    final s = etat([6, 5, 4, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]);
+    expect(moteur.coupsLegaux(s), isEmpty);
+    expect(moteur.estTerminee(s), isTrue);
+    expect(moteur.scoresFinaux(s), [15, 0]);
+    expect(moteur.vainqueur(s), isNull);
+  });
+
+  test('case 7 contrainte : les graines reviennent à l adversaire', () {
+    final s = etat([0, 0, 0, 0, 0, 0, 2], [5, 4, 0, 0, 0, 0, 0]);
+    expect(moteur.coupsLegaux(s), [6]);
+    final r = moteur.jouer(s, 6);
+    expect(r.captures, isEmpty);
+    expect(r.grainesCapturees, 0);
+    expect(r.etat.greniers, [0, 2]);
+    expect(r.etat.cases[7], 5);
+    expect(r.etat.cases[8], 4);
   });
 
   test('restriction de la case 7, sauf coup unique', () {
@@ -97,20 +153,30 @@ void main() {
     expect(moteur.coupsLegaux(b), [6]);
   });
 
-  test(
-    'fin de partie : joueur bloqué, les graines restantes au dernier joueur',
-    () {
-      final s = etat(
-        [0, 0, 0, 0, 0, 0, 0],
-        [5, 0, 0, 0, 0, 0, 0],
-        greniers: const [10, 12],
-        dernier: Player.nord,
-      );
-      expect(moteur.estTerminee(s), isTrue);
-      expect(moteur.scoresFinaux(s), [10, 17]);
-      expect(moteur.vainqueur(s), Player.nord);
-    },
-  );
+  test('fin de partie : moins de 10 graines, chacun reprend son camp', () {
+    final s = etat(
+      [2, 0, 0, 0, 0, 0, 0],
+      [7, 0, 0, 0, 0, 0, 0],
+      greniers: const [10, 10],
+      dernier: Player.sud,
+    );
+    expect(moteur.estTerminee(s), isTrue);
+    expect(moteur.scoresFinaux(s), [12, 17]);
+    // Aucun joueur ne dépasse 39 : match nul.
+    expect(moteur.vainqueur(s), isNull);
+  });
+
+  test('fin de partie : un score de 38 à 32 est nul', () {
+    final s = etat(
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      greniers: const [38, 32],
+      dernier: Player.sud,
+    );
+    expect(moteur.estTerminee(s), isTrue);
+    expect(moteur.scoresFinaux(s), [38, 32]);
+    expect(moteur.vainqueur(s), isNull);
+  });
 
   test('fin de partie : seuil de victoire atteint', () {
     final s = etat(
@@ -119,6 +185,7 @@ void main() {
       greniers: const [40, 0],
     );
     expect(moteur.estTerminee(s), isTrue);
+    expect(moteur.scoresFinaux(s), [40, 0]);
     expect(moteur.vainqueur(s), Player.sud);
   });
 

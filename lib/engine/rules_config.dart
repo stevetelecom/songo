@@ -12,7 +12,10 @@ class RulesConfig {
     this.capturePremiereCaseAdverse = false,
     this.annulerCaptureTotale = true,
     this.obligationNourrir = true,
+    this.seuilNourrir = 7,
     this.restrictionCase7 = true,
+    this.captureCase1ApresTourComplet = 1,
+    this.grainesFinPartie = 10,
   });
 
   final int casesParCamp;
@@ -35,8 +38,21 @@ class RulesConfig {
   /// Obliger à nourrir un adversaire qui n'a plus de graines.
   final bool obligationNourrir;
 
+  /// Nombre minimal de graines à apporter à un adversaire vide.
+  final int seuilNourrir;
+
   /// Interdire de semer 1 ou 2 graines chez l'adversaire depuis la case 7.
   final bool restrictionCase7;
+
+  /// Graines récoltées quand un grand semis finit dans la première case
+  /// adverse (0 pour désactiver).
+  final int captureCase1ApresTourComplet;
+
+  /// La partie s'arrête quand il reste moins de ce nombre de graines.
+  final int grainesFinPartie;
+
+  /// Score maximal pour lequel la partie est déclarée nulle.
+  int get seuilMatchNul => seuilVictoire - 1;
 
   int get totalCases => casesParCamp * 2;
 }

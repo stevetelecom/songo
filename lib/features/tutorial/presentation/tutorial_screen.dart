@@ -29,8 +29,9 @@ class _TutorialScreenState extends State<TutorialScreen> {
       icone: Icons.arrow_forward,
       texte:
           'À son tour, le joueur vide une de ses cases non vides et '
-          'sème les graines une par une dans le sens horaire, '
-          'sans sauter de case. La case de départ est vidée.',
+          'sème les graines une par une, sans sauter de case. Dans son '
+          'camp il avance de droite à gauche, dans le camp adverse de '
+          'gauche à droite : S1 → … → S7 → N1 → … → N7 → S1.',
     ),
     _Etape(
       titre: 'La capture',
@@ -38,15 +39,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
       texte:
           'Si la dernière graine tombe dans une case adverse contenant '
           '2 à 4 graines, le joueur capture cette case et les cases '
-          'adverses précédentes contenant 2 à 4 graines.',
+          'adverses précédentes contenant 2 à 4 graines. La case 1 adverse '
+          'n’est prise qu’en chaîne ou après un tour complet (1 graine).',
     ),
     _Etape(
       titre: 'La victoire',
       icone: Icons.emoji_events,
       texte:
-          'La partie s’arrête à 40 graines capturées ou si un joueur '
-          'ne peut plus jouer. Les graines restantes vont au dernier '
-          'joueur ayant joué. Le plus gros total gagne.',
+          'La partie s’arrête à 40 graines capturées, s’il reste moins de '
+          '10 graines sur le plateau, ou si la solidarité est impossible. '
+          'Les graines restantes reviennent au propriétaire de leur camp ; '
+          'sans joueur à 40, la partie est nulle.',
     ),
   ];
 

@@ -1,11 +1,13 @@
+import 'dart:math';
+
 import 'game_state.dart';
 import 'rules_config.dart';
 
 /// Moteur du jeu de Songo (Dart pur, indépendant de Flutter).
 ///
 /// Indices du plateau : 0..6 = camp Sud, 7..13 = camp Nord.
-/// Le semis suit le sens horaire : la case i envoie sa graine vers i + 1.
-/// La "case 7" d'un joueur est sa dernière case avant le camp adverse.
+/// Le semis suit le circuit S1 → S2 → … → S7 → N1 → … → N7 → S1.
+/// La « case 7 » d'un joueur est sa dernière case avant le camp adverse.
 class SongoEngine {
   const SongoEngine([this.config = const RulesConfig()]);
 
@@ -15,8 +17,7 @@ class SongoEngine {
   int get _total => config.totalCases;
 
   /// Le joueur [p] possède-t-il la case [i] ?
-  bool appartient(Player p, int i) =>
-      i >= p.index * _n && i < (p.index + 1) * _n;
+  bool appartient(Player p, int i) => i >= p.index * _n && i < (p.index + 1) * _n;
 
   bool _capturable(int nb) =>
       nb >= config.captureMin && nb <= config.captureMax;
@@ -43,8 +44,16 @@ class SongoEngine {
     return chemin;
   }
 
-  /// Coups autorisés pour le joueur courant (obligation de nourrir et
-  /// restriction de la case 7 comprises).
+  /// Nombre de graines qu'un coup envoie dans le camp adverse.
+  int grainesEnvoyeesAdversaire(GameState etat, int depart, Player joueur) {
+    final adv = joueur.adversaire;
+    return cheminSemis(etat.cases, depart, joueur)
+        .where((x) => appartient(adv, x))
+        .length;
+  }
+
+  /// Coups autorisés pour le joueur courant (solidarité et restriction de la
+  /// case 7 comprises).
   List<int> coupsLegaux(GameState etat) {
     final p = etat.courant;
     final adv = p.adversaire;
@@ -55,17 +64,30 @@ class SongoEngine {
         if (etat.cases[i] > 0) i,
     ];
 
-    // Obligation de nourrir un adversaire sans graines.
+    // Solidarité : adversaire vide → apporter au moins [seuilNourrir] graines,
+    // sinon le maximum ; si aucun coup n'atteint son camp, la partie s'arrête.
     final debutAdv = adv.index * _n;
     final advAGraines = etat.cases
         .sublist(debutAdv, debutAdv + _n)
         .any((x) => x > 0);
     if (config.obligationNourrir && !advAGraines) {
-      coups = coups
-          .where(
-            (i) => cheminSemis(etat.cases, i, p).any((x) => appartient(adv, x)),
-          )
+      final apports = <int, int>{
+        for (final i in coups) i: grainesEnvoyeesAdversaire(etat, i, p),
+      };
+      final suffisants = coups
+          .where((i) => apports[i]! >= config.seuilNourrir)
           .toList();
+      if (suffisants.isNotEmpty) {
+        coups = suffisants;
+      } else {
+        final maxApport = apports.values.fold<int>(
+          0,
+          (a, b) => b > a ? b : a,
+        );
+        coups = maxApport <= 0
+            ? <int>[]
+            : coups.where((i) => apports[i] == maxApport).toList();
+      }
     }
 
     // Interdit de semer 1 ou 2 graines chez l'adversaire depuis la case 7,
@@ -80,15 +102,21 @@ class SongoEngine {
     return coups;
   }
 
-  /// La partie est finie quand un joueur atteint le seuil ou ne peut plus jouer.
+  /// La partie est finie quand un joueur atteint le seuil, quand il reste
+  /// moins de [RulesConfig.grainesFinPartie] graines sur le plateau, ou quand
+  /// le joueur courant ne peut plus jouer.
   bool estTerminee(GameState etat) {
     if (etat.greniers.any((g) => g >= config.seuilVictoire)) {
+      return true;
+    }
+    final totalPlateau = etat.cases.fold<int>(0, (a, b) => a + b);
+    if (totalPlateau < config.grainesFinPartie) {
       return true;
     }
     return coupsLegaux(etat).isEmpty;
   }
 
-  /// Joue le coup [depart] : semis puis capture en chaîne.
+  /// Joue le coup [depart] : semis puis capture.
   /// Lève une [ArgumentError] si le coup est illégal.
   ResultatCoup jouer(GameState etat, int depart) {
     if (!coupsLegaux(etat).contains(depart)) {
@@ -99,44 +127,97 @@ class SongoEngine {
     final joueur = etat.courant;
     final adv = joueur.adversaire;
 
-    // 1. Semis
+    final nb = cases[depart];
     final chemin = cheminSemis(cases, depart, joueur);
+    final case7 = joueur.index * _n + _n - 1;
+
+    // 1. Semis
     cases[depart] = 0;
     for (final x in chemin) {
       cases[x]++;
     }
 
-    // 2. Capture : dernière graine chez l'adversaire, puis cases précédentes
+    // 2. Case 7 contrainte : 1 ou 2 graines semées chez l'adversaire
+    //    reviennent à l'adversaire (le coup est joué, sans prise).
+    if (config.restrictionCase7 && depart == case7 && nb < 3) {
+      var transferees = 0;
+      for (final x in chemin) {
+        if (appartient(adv, x) && cases[x] > 0) {
+          cases[x]--;
+          transferees++;
+        }
+      }
+      greniers[adv.index] += transferees;
+      return ResultatCoup(
+        etat: GameState(
+          cases: cases,
+          greniers: greniers,
+          courant: adv,
+          dernierJoueur: joueur,
+        ),
+        chemin: chemin,
+        captures: const <int>[],
+        grainesCapturees: 0,
+      );
+    }
+
+    // 3. Prises
     final derniere = chemin.last;
     final debutAdv = adv.index * _n;
-    var captures = <int>[];
-    final premiereOk =
-        config.capturePremiereCaseAdverse || derniere != debutAdv;
-    if (appartient(adv, derniere) &&
-        premiereOk &&
-        _capturable(cases[derniere])) {
-      for (var k = derniere; appartient(adv, k) && _capturable(cases[k]); k--) {
-        captures.add(k);
+    final totalAdv = cases.sublist(debutAdv, debutAdv + _n).fold<int>(
+      0,
+      (a, x) => a + x,
+    );
+    final retraits = <int, int>{};
+    final captures = <int>[];
+
+    if (appartient(adv, derniere)) {
+      if (derniere == debutAdv) {
+        // Arrivée sur la première case adverse.
+        final tourComplet = nb > config.grandSemisSeuil;
+        if (tourComplet && config.captureCase1ApresTourComplet > 0) {
+          final n = min(config.captureCase1ApresTourComplet, cases[derniere]);
+          if (n > 0) {
+            retraits[derniere] = n;
+            captures.add(derniere);
+          }
+        } else if (config.capturePremiereCaseAdverse &&
+            _capturable(cases[derniere])) {
+          for (
+            var k = derniere;
+            appartient(adv, k) && _capturable(cases[k]);
+            k--
+          ) {
+            retraits[k] = cases[k];
+            captures.add(k);
+          }
+        }
+      } else if (_capturable(cases[derniere])) {
+        // Prise simple puis chaîne sur les cases précédentes.
+        for (
+          var k = derniere;
+          appartient(adv, k) && _capturable(cases[k]);
+          k--
+        ) {
+          retraits[k] = cases[k];
+          captures.add(k);
+        }
       }
     }
 
-    // 3. Une capture qui viderait tout le camp adverse est annulée
-    if (config.annulerCaptureTotale && captures.isNotEmpty) {
-      final totalCapture = captures.fold<int>(0, (a, x) => a + cases[x]);
-      final totalAdv = cases
-          .sublist(debutAdv, debutAdv + _n)
-          .fold<int>(0, (a, x) => a + x);
-      if (totalCapture == totalAdv) {
-        captures = [];
-      }
+    var totalRetire = retraits.values.fold<int>(0, (a, b) => a + b);
+    if (config.annulerCaptureTotale &&
+        totalRetire > 0 &&
+        totalRetire == totalAdv) {
+      retraits.clear();
+      captures.clear();
+      totalRetire = 0;
     }
 
-    var gain = 0;
-    for (final x in captures) {
-      gain += cases[x];
-      cases[x] = 0;
+    for (final e in retraits.entries) {
+      cases[e.key] -= e.value;
     }
-    greniers[joueur.index] += gain;
+    greniers[joueur.index] += totalRetire;
 
     return ResultatCoup(
       etat: GameState(
@@ -147,30 +228,45 @@ class SongoEngine {
       ),
       chemin: chemin,
       captures: captures,
-      grainesCapturees: gain,
+      grainesCapturees: totalRetire,
     );
   }
 
-  /// Scores finaux : si un joueur est bloqué, les graines restantes vont
-  /// à celui qui a joué en dernier.
+  /// Scores finaux de la partie.
+  ///
+  /// Si personne n'a atteint le seuil de victoire, les graines restantes
+  /// reviennent au propriétaire de leur camp (fin par manque de graines ou
+  /// solidarité impossible).
   List<int> scoresFinaux(GameState etat) {
     final scores = List<int>.of(etat.greniers);
-    final seuil = etat.greniers.any((g) => g >= config.seuilVictoire);
-    if (!seuil && coupsLegaux(etat).isEmpty && etat.dernierJoueur != null) {
-      scores[etat.dernierJoueur!.index] += etat.cases.fold<int>(
-        0,
-        (a, x) => a + x,
-      );
+    if (etat.greniers.any((g) => g >= config.seuilVictoire)) {
+      return scores;
+    }
+    final totalPlateau = etat.cases.fold<int>(0, (a, b) => a + b);
+    final terminee =
+        totalPlateau < config.grainesFinPartie || coupsLegaux(etat).isEmpty;
+    if (!terminee) {
+      return scores;
+    }
+    for (var i = 0; i < config.totalCases; i++) {
+      final proprietaire = i < config.casesParCamp ? Player.sud : Player.nord;
+      scores[proprietaire.index] += etat.cases[i];
     }
     return scores;
   }
 
   /// Vainqueur de la partie terminée, ou null en cas de match nul.
+  ///
+  /// Aucun joueur ne peut gagner sans avoir dépassé le seuil de match nul :
+  /// un score de 38 à 32 est donc nul.
   Player? vainqueur(GameState etat) {
     final s = scoresFinaux(etat);
-    if (s[0] == s[1]) {
-      return null;
+    if (s[0] > config.seuilMatchNul) {
+      return Player.sud;
     }
-    return s[0] > s[1] ? Player.sud : Player.nord;
+    if (s[1] > config.seuilMatchNul) {
+      return Player.nord;
+    }
+    return null;
   }
 }

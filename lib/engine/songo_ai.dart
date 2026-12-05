@@ -72,7 +72,14 @@ class SongoAI {
     if (!terminee) {
       return diff;
     }
-    return diff + (diff > 0 ? 1000 : (diff < 0 ? -1000 : 0));
+    final gagnant = moteur.vainqueur(etat);
+    if (gagnant == moi) {
+      return 1000 + diff;
+    }
+    if (gagnant != null) {
+      return -1000 + diff;
+    }
+    return diff; // match nul : pas de bonus de victoire
   }
 
   int _minimax(
