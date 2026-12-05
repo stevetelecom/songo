@@ -42,8 +42,27 @@ flutter build apk --release
 
 ## Publication
 
-- PWA : déployer le dossier `pwa/` sur Vercel.
-- APK : créer un tag `v*` pour déclencher la release GitHub (artefact `songo.apk`).
+### PWA (Vercel, intégration Git)
+
+Le dossier `pwa/` est statique et prêt à être servi tel quel ; `pwa/vercel.json`
+porte les en-têtes (service worker non mis en cache, manifest, `X-Frame-Options`).
+
+Configuration du projet dans le dashboard Vercel :
+
+| Réglage | Valeur |
+| --- | --- |
+| Import | `stevetelecom/songo`, branche `main` |
+| Root Directory | `pwa` |
+| Framework Preset | `Other` |
+| Build Command | *vide* |
+| Output Directory | `.` |
+
+Chaque push sur `main` qui touche `pwa/` redéploie automatiquement. Pour forcer
+le renouvellement du cache hors-ligne, incrémenter `VERSION` dans `pwa/sw.js`.
+
+### APK
+
+Créer un tag `v*` pour déclencher la release GitHub (artefact `songo.apk`).
 
 ## Licence
 
