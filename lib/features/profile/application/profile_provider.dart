@@ -31,8 +31,27 @@ class NomJoueurNotifier extends Notifier<String> {
   }
 }
 
-final nomJoueurProvider =
-    NotifierProvider<NomJoueurNotifier, String>(NomJoueurNotifier.new);
+final nomJoueurProvider = NotifierProvider<NomJoueurNotifier, String>(
+  NomJoueurNotifier.new,
+);
+
+/// Nom du second joueur (mode deux joueurs), stocké localement.
+class NomAdversaireNotifier extends Notifier<String> {
+  @override
+  String build() {
+    return ref.watch(profilRepositoryProvider).chargerSecond();
+  }
+
+  Future<void> definir(String nom) async {
+    final propre = nom.trim();
+    state = propre;
+    await ref.read(profilRepositoryProvider).sauvegarderSecond(propre);
+  }
+}
+
+final nomAdversaireProvider = NotifierProvider<NomAdversaireNotifier, String>(
+  NomAdversaireNotifier.new,
+);
 
 class StatistiquesNotifier extends Notifier<Statistiques> {
   @override
@@ -60,5 +79,5 @@ class StatistiquesNotifier extends Notifier<Statistiques> {
 
 final statistiquesProvider =
     NotifierProvider<StatistiquesNotifier, Statistiques>(
-  StatistiquesNotifier.new,
-);
+      StatistiquesNotifier.new,
+    );

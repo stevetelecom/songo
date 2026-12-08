@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/textes.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/validation.dart';
 import '../../../engine/game_state.dart';
 import '../../../engine/songo_ai.dart';
 import '../../profile/application/profile_provider.dart';
@@ -30,10 +31,14 @@ class GameScreen extends ConsumerWidget {
       }
     });
 
+    final nomLocal = ref.watch(nomJoueurProvider).trim();
+    final nomSecond = ref.watch(nomAdversaireProvider).trim();
     final nomNord = solo
         ? '${t[Cle.ia]} (${_nomNiveau(ui.niveau, t)})'
-        : t[Cle.joueurNord];
-    final nomSud = solo ? t[Cle.toi] : t[Cle.joueurSud];
+        : (nomSecond.isEmpty ? t[Cle.joueurNord] : nomSecond);
+    final nomSud = nomLocal.isEmpty
+        ? (solo ? t[Cle.toi] : t[Cle.joueurSud])
+        : nomLocal;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,13 +51,20 @@ class GameScreen extends ConsumerWidget {
             Navigator.of(context).pop();
           },
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.badge_outlined),
+            tooltip: t[Cle.nomsJoueurs],
+            onPressed: () => _editerNoms(context, ref),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
                   _Bandeau(
@@ -96,6 +108,19 @@ class GameScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Ouvre la fenêtre de saisie des noms de joueurs (stockés localement).
+  Future<void> _editerNoms(BuildContext context, WidgetRef ref) async {
+    final resultat = await showDialog<(String, String)>(
+      context: context,
+      builder: (ctx) => const _DialogueNoms(),
+    );
+    if (resultat == null) {
+      return;
+    }
+    await ref.read(nomJoueurProvider.notifier).definir(resultat.$2);
+    await ref.read(nomAdversaireProvider.notifier).definir(resultat.$1);
   }
 
   /// Nom traduit d'un niveau de difficulté.
@@ -156,7 +181,9 @@ class GameScreen extends ConsumerWidget {
     final ui = ref.read(partieProvider);
     final gagnant = moteurJeu.vainqueur(ui.etat);
     unawaited(
-      ref.read(statistiquesProvider.notifier).enregistrerPartie(
+      ref
+          .read(statistiquesProvider.notifier)
+          .enregistrerPartie(
             victoire: gagnant == Player.sud,
             grainesCapturees: ui.scoresFinaux[0],
           ),
@@ -168,8 +195,7 @@ class GameScreen extends ConsumerWidget {
     } else if (ui.mode == Mode.solo) {
       titre = gagnant == Player.sud ? t[Cle.victoire] : t[Cle.defaite];
     } else {
-      titre =
-          gagnant == Player.sud ? t[Cle.victoireSud] : t[Cle.victoireNord];
+      titre = gagnant == Player.sud ? t[Cle.victoireSud] : t[Cle.victoireNord];
     }
     final s = ui.scoresFinaux;
     final reglages = ref.read(reglagesProvider);
@@ -177,10 +203,7 @@ class GameScreen extends ConsumerWidget {
       ServiceNotifications.notifierFinDePartie(
         notificationsActives: reglages.notifications,
         titre: titre,
-        corps: t.format(Cle.scoreFinal, {
-          'sud': '${s[0]}',
-          'nord': '${s[1]}',
-        }),
+        corps: t.format(Cle.scoreFinal, {'sud': '${s[0]}', 'nord': '${s[1]}'}),
       ),
     );
     showDialog<void>(
@@ -189,10 +212,7 @@ class GameScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(titre),
         content: Text(
-          t.format(Cle.scoreFinal, {
-            'sud': '${s[0]}',
-            'nord': '${s[1]}',
-          }),
+          t.format(Cle.scoreFinal, {'sud': '${s[0]}', 'nord': '${s[1]}'}),
         ),
         actions: [
           TextButton(
@@ -238,7 +258,14 @@ class _Bandeau extends StatelessWidget {
           children: [
             Icon(icone, color: AppColors.or),
             const SizedBox(width: 8),
-            Text(nom, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Flexible(
+              child: Text(
+                nom,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
             const Spacer(),
             Text(
               '$score / $seuil',
@@ -255,6 +282,126 @@ class _Bandeau extends StatelessWidget {
             color: AppColors.or,
             backgroundColor: Colors.white12,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fenêtre de saisie des noms de joueurs, stockés dans les préférences.
+class _DialogueNoms extends ConsumerStatefulWidget {
+  const _DialogueNoms();
+
+  @override
+  ConsumerState<_DialogueNoms> createState() => _DialogueNomsState();
+}
+
+class _DialogueNomsState extends ConsumerState<_DialogueNoms> {
+  late final TextEditingController _nord;
+  late final TextEditingController _sud;
+  ErreurNom? _erreurNord;
+  ErreurNom? _erreurSud;
+
+  @override
+  void initState() {
+    super.initState();
+    _nord = TextEditingController(text: ref.read(nomAdversaireProvider));
+    _sud = TextEditingController(text: ref.read(nomJoueurProvider));
+  }
+
+  @override
+  void dispose() {
+    _nord.dispose();
+    _sud.dispose();
+    super.dispose();
+  }
+
+  String _message(ErreurNom erreur, Textes t) => switch (erreur) {
+    ErreurNom.vide => t[Cle.nomObligatoire],
+    ErreurNom.tropLong => t[Cle.nomMax20],
+    ErreurNom.caracteres => t[Cle.nomCaracteres],
+  };
+
+  void _enregistrer(Textes t) {
+    // Les deux noms sont facultatifs : vide = nom par défaut.
+    final nord = _nord.text.trim();
+    final sud = _sud.text.trim();
+    final eNord = nord.isEmpty ? null : ValidationEntree.validerNomJoueur(nord);
+    final eSud = sud.isEmpty ? null : ValidationEntree.validerNomJoueur(sud);
+    setState(() {
+      _erreurNord = eNord;
+      _erreurSud = eSud;
+    });
+    if (eNord != null || eSud != null) {
+      return;
+    }
+    Navigator.of(context).pop((nord, sud));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ref.watch(textesProvider);
+    return AlertDialog(
+      title: Text(t[Cle.nomsJoueurs]),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nord,
+              maxLength: 20,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: t[Cle.nomSecond],
+                errorText: _erreurNord == null
+                    ? null
+                    : _message(_erreurNord!, t),
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                final filtre = ValidationEntree.filtrerNomJoueur(v);
+                if (filtre != v) {
+                  _nord.value = TextEditingValue(
+                    text: filtre,
+                    selection: TextSelection.collapsed(offset: filtre.length),
+                  );
+                }
+                setState(() => _erreurNord = null);
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _sud,
+              maxLength: 20,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: t[Cle.nomDuJoueur],
+                errorText: _erreurSud == null ? null : _message(_erreurSud!, t),
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                final filtre = ValidationEntree.filtrerNomJoueur(v);
+                if (filtre != v) {
+                  _sud.value = TextEditingValue(
+                    text: filtre,
+                    selection: TextSelection.collapsed(offset: filtre.length),
+                  );
+                }
+                setState(() => _erreurSud = null);
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t[Cle.annuler]),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
+          onPressed: () => _enregistrer(t),
+          child: Text(t[Cle.enregistrer]),
         ),
       ],
     );
