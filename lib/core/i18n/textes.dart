@@ -6,6 +6,7 @@ import '../../features/settings/application/settings_provider.dart';
 enum Cle {
   // Navigation
   accueil,
+  jouer,
   tutoriel,
   regles,
   profil,
@@ -128,6 +129,7 @@ class Textes {
 
 const Textes textesFr = Textes(<Cle, String>{
   Cle.accueil: 'Accueil',
+  Cle.jouer: 'Jouer',
   Cle.tutoriel: 'Tutoriel',
   Cle.regles: 'Règles',
   Cle.profil: 'Profil',
@@ -270,6 +272,7 @@ const Textes textesFr = Textes(<Cle, String>{
 
 const Textes textesEn = Textes(<Cle, String>{
   Cle.accueil: 'Home',
+  Cle.jouer: 'Play',
   Cle.tutoriel: 'Tutorial',
   Cle.regles: 'Rules',
   Cle.profil: 'Profile',

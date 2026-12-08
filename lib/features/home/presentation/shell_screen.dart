@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/textes.dart';
-import '../presentation/home_screen.dart';
+import '../../game/presentation/play_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../rules/presentation/rules_screen.dart';
 import '../../tutorial/presentation/tutorial_screen.dart';
+import '../presentation/home_screen.dart';
 
 /// Coquille principale de l'application avec navigation par barre du bas.
 class ShellScreen extends ConsumerStatefulWidget {
@@ -18,18 +19,21 @@ class ShellScreen extends ConsumerStatefulWidget {
 class _ShellScreenState extends ConsumerState<ShellScreen> {
   int _index = 0;
 
-  static const List<Widget> _pages = <Widget>[
-    HomeContent(),
-    TutorialScreen(),
-    RulesScreen(),
-    ProfileScreen(),
-  ];
+  /// Index de l'onglet « Jouer », cible du bouton de l'accueil.
+  static const int _indexJouer = 1;
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(textesProvider);
+    final pages = <Widget>[
+      HomeContent(onJouer: () => setState(() => _index = _indexJouer)),
+      const PlayContent(),
+      const TutorialScreen(),
+      const RulesScreen(),
+      const ProfileScreen(),
+    ];
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
@@ -38,6 +42,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
             icon: const Icon(Icons.home_outlined),
             selectedIcon: const Icon(Icons.home),
             label: t[Cle.accueil],
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.sports_esports_outlined),
+            selectedIcon: const Icon(Icons.sports_esports),
+            label: t[Cle.jouer],
           ),
           NavigationDestination(
             icon: const Icon(Icons.school_outlined),
