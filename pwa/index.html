@@ -25,8 +25,9 @@ body{font:14px/1.5 Poppins,system-ui,sans-serif;background:var(--bg);color:var(-
 .m{font-family:'Material Symbols Rounded';font-weight:400;font-size:22px;line-height:1;vertical-align:middle;font-variation-settings:'FILL' 1;display:inline-block;overflow:hidden;width:1em}
 .app{position:relative;width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,var(--fo3) 0%,var(--fo) 60%);transition:background .25s}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.sd{position:absolute;bottom:-20px;width:8px;height:8px;border-radius:50%;background:var(--or);opacity:.25;animation:up linear infinite}
-@keyframes up{to{transform:translateY(-110vh) translateX(30px);opacity:0}}
+/* Pluie de graines 3D en arrière-plan */
+.sd{position:absolute;top:0;left:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7da96,var(--or) 55%,#8a5a18);box-shadow:0 2px 5px #0007,inset -1px -2px 3px #0006;opacity:0;animation:chute linear infinite}
+@keyframes chute{0%{transform:translate3d(0,-12vh,0) rotate(0deg);opacity:0}10%{opacity:var(--o,.2)}85%{opacity:var(--o,.2)}100%{transform:translate3d(var(--dx,18px),112vh,0) rotate(240deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.sd{display:none}*{animation:none!important;transition:none!important}}
 .top{position:relative;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 18px 6px}
 .top h2{font:800 20px Fraunces,serif;flex:1}
@@ -64,13 +65,20 @@ body.light .chip{border:1px solid #00000024}
 body.light .bar{background:#00000018}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--or),var(--te));transition:width .4s}
 .board{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:12px;margin:10px 0;border-radius:22px;background:linear-gradient(145deg,var(--bois),var(--bois2));box-shadow:0 14px 30px #0009,inset 0 2px 0 #ffffff30}
-.pit{aspect-ratio:1;border-radius:50%;border:0;color:var(--cr);font:700 16px Poppins;cursor:default;background:linear-gradient(to top,rgba(232,176,64,.45) var(--f,0%),transparent var(--f,0%)),radial-gradient(circle at 50% 35%,#2b170a,#1a0d05);box-shadow:inset 0 4px 8px #000a,0 1px 0 #ffffff22;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;position:relative}
+.pit{aspect-ratio:1;border-radius:50%;border:0;color:var(--cr);font:700 16px Poppins;cursor:default;padding:0;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2b170a,#140a03);box-shadow:inset 0 4px 8px #000a,0 1px 0 #ffffff22;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;position:relative}
+.seeds{position:absolute;inset:0;pointer-events:none}
+.seed{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#f7da96,var(--or) 55%,#8a5a18);box-shadow:0 1px 2px #0008,inset -1px -2px 3px #0006;animation:grain .22s ease both}
+@keyframes grain{from{transform:translate(-50%,-50%) scale(1.35);opacity:.5}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .pit.ok{cursor:pointer;box-shadow:inset 0 4px 8px #000a,0 0 0 2px var(--or)}
 .pit.hit{transform:scale(1.18)}
 .pit.cap{box-shadow:0 0 0 3px var(--te),0 0 18px var(--te);animation:glow .45s ease}
 @keyframes glow{0%{box-shadow:0 0 0 0 var(--te)}50%{box-shadow:0 0 0 6px #0000;box-shadow:0 0 18px var(--te)}100%{box-shadow:0 0 0 3px var(--te),0 0 18px var(--te)}}
-.pit .cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:pop .2s ease}
-@keyframes pop{from{transform:scale(1.4);opacity:.6}to{transform:scale(1);opacity:1}}
+.pit .cnt{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:700 clamp(10px,3.2vw,13px) Poppins;line-height:1.4;color:#fff;background:#00000066;border-radius:8px;padding:0 5px;pointer-events:none;animation:pop .2s ease}
+@keyframes pop{from{transform:translateX(-50%) scale(1.4);opacity:.6}to{transform:translateX(-50%) scale(1);opacity:1}}
+/* Numéro de case : 1 à 7 dans chaque camp, doré au Sud (bas), turquoise au Nord (haut). */
+.pit .num{position:absolute;left:22%;top:14%;font:600 clamp(8px,2.4vw,10px) Poppins;line-height:1;pointer-events:none;text-shadow:0 1px 2px #000}
+.pit .num.sud{color:#ffd88a}
+.pit .num.nord{color:#8fe3d0}
 #st{text-align:center;font-weight:500;margin:4px 0 2px}
 .row{display:flex;gap:10px}
 details{background:var(--fo2);border-radius:14px;padding:12px 14px;margin-top:10px}
@@ -109,6 +117,7 @@ body.light .fld{border:1px solid #00000024}
 <header class="top">
   <button class="ib" id="back" hidden aria-label="Retour"><span class="m">arrow_back</span></button>
   <h2 id="ttl">Songo</h2>
+  <button class="ib" id="namesBtn" hidden aria-label="Noms des joueurs"><span class="m">badge</span></button>
   <button class="ib" data-go="rules" aria-label="Règles"><span class="m">menu_book</span></button>
 </header>
 
@@ -172,8 +181,8 @@ body.light .fld{border:1px solid #00000024}
 
 <!-- PROFIL -->
 <section class="sc" id="profile">
-  <div class="cd" style="text-align:center"><span class="m" style="font-size:56px;color:var(--or);width:auto">account_circle</span><h3 id="pn" style="font-size:18px"></h3>
-  <button class="bt sec" id="lgo"><span class="m">edit</span><span data-i18n="changerPseudo">Changer de pseudo</span></button></div>
+  <div class="cd" style="text-align:center"><span class="m" style="font-size:56px;color:var(--or);width:auto">account_circle</span><h3 id="pn" style="font-size:18px"></h3><p class="mu" id="pn2"></p>
+  <button class="bt sec" id="lgo"><span class="m">edit</span><span data-i18n="nomsJoueurs">Noms des joueurs</span></button></div>
   <div class="cd stat"><div><b id="sg">0</b><span class="mu" data-i18n="parties">Parties</span></div><div><b id="sw">0</b><span class="mu" data-i18n="victoires">Victoires</span></div><div><b id="sc2">0</b><span class="mu" data-i18n="graines">Graines</span></div></div>
   <div class="cd"><h3 data-i18n="parametres">Paramètres</h3>
     <label class="sw"><span data-i18n="sons">Sons</span><input type="checkbox" id="tS"></label>
@@ -189,14 +198,18 @@ body.light .fld{border:1px solid #00000024}
   <button data-go="home" class="on"><span class="m">home</span><span data-i18n="accueil">Accueil</span></button>
   <button data-go="mode"><span class="m">sports_esports</span><span data-i18n="jouer">Jouer</span></button>
   <button data-go="learn"><span class="m">school</span><span data-i18n="apprendreNav">Apprendre</span></button>
+  <button data-go="rules"><span class="m">menu_book</span><span data-i18n="regles">Règles</span></button>
   <button data-go="profile"><span class="m">person</span><span data-i18n="profil">Profil</span></button>
 </nav>
 </div>
 
 <dialog id="lg">
-  <h3 style="font:800 20px Fraunces,serif" data-i18n="monPseudo">Mon pseudo</h3>
-  <p class="mu" data-i18n="pseudoDesc">Enregistré uniquement sur ton appareil.</p>
+  <h3 style="font:800 20px Fraunces,serif" data-i18n="nomsJoueurs">Noms des joueurs</h3>
+  <p class="mu" data-i18n="pseudoDesc">Enregistrés uniquement sur ton appareil.</p>
+  <p class="mu" style="margin-top:12px" data-i18n="nomDuJoueur">Nom du joueur</p>
   <div class="fld"><span class="m">person</span><input id="pseudo" type="text" placeholder="" maxlength="16" autocomplete="nickname"></div>
+  <p class="mu" style="margin-top:10px" data-i18n="nomSecond">Nom du second joueur</p>
+  <div class="fld"><span class="m">group</span><input id="pseudo2" type="text" placeholder="" maxlength="16"></div>
   <button class="bt pr" id="lgOk"><span data-i18n="enregistrer">Enregistrer</span></button>
   <button class="bt sec" id="lgNo"><span data-i18n="annuler">Annuler</span></button>
 </dialog>
@@ -219,7 +232,10 @@ fr: {
   deuxJoueurs:'Deux joueurs', deuxJoueursDesc:'Sur le même téléphone', enLigne:'En ligne', enLigneDesc:'Disponible dans une prochaine version',
   commencer:'Commencer la partie', recommencer:'Recommencer', quitter:'Quitter',
   precedent:'Précédent', suivant:'Suivant', apprendreNav:'Apprendre', profil:'Profil', accueil:'Accueil',
-  monPseudo:'Mon pseudo', pseudoDesc:'Enregistré uniquement sur ton appareil.', enregistrer:'Enregistrer', annuler:'Annuler',
+  monPseudo:'Mon pseudo', pseudoDesc:'Enregistrés uniquement sur ton appareil.', enregistrer:'Enregistrer', annuler:'Annuler',
+  nomsJoueurs:'Noms des joueurs', nomSecond:'Nom du second joueur',
+  victoireDe:'Victoire de {nom}', defaiteFace:'Défaite face à {nom}',
+  notifCorps:'{sudNom} : {sud} graines, {nordNom} : {nord} graines.', auTourDe:'Au tour de {nom}',
   parties:'Parties', victoires:'Victoires', graines:'Graines', parametres:'Paramètres',
   sons:'Sons', vibrations:'Vibrations', langue:'Langue', theme:'Thème', notifications:'Notifications', basses:'Basses',
   changerPseudo:'Changer de pseudo', rejouer:'Rejouer',
@@ -245,7 +261,7 @@ fr: {
   rInter:'Interdits et obligations', rInterC:'Une capture qui viderait tout le camp adverse est annulée. Si l’adversaire n’a plus de graines, tu dois lui en apporter au moins 7, sinon le maximum possible. Tu ne peux pas semer 1 ou 2 graines chez lui avec ta case 7 : ces graines lui reviennent, sauf si c’est ton seul coup.',
   rFin:'Fin de partie', rFinC:'La partie s’arrête à 40 graines capturées, quand il reste moins de 10 graines sur le plateau, ou quand un joueur ne peut plus jouer, ou après 100 coups sans capture. Les graines restantes reviennent au propriétaire de leur camp. Il faut plus de 39 graines pour gagner : sinon, match nul.',
   pseudoPlaceholder:'Ton pseudo',
-  pseudoValidation:'Pseudo : 2 à 16 caractères (lettres, chiffres, espace, point, tiret)',
+  pseudoValidation:'Nom : 2 à 16 caractères (lettres, chiffres, espace, point, tiret)',
   pseudoEnregistre:'Pseudo enregistré',
   sonsActives:'Sons activés', sonsCoupes:'Sons coupés',
   vibActives:'Vibrations activées', vibCoupes:'Vibrations coupées',
@@ -265,6 +281,9 @@ en: {
   commencer:'Start game', recommencer:'Restart', quitter:'Quit',
   precedent:'Previous', suivant:'Next', apprendreNav:'Learn', profil:'Profile', accueil:'Home',
   monPseudo:'My nickname', pseudoDesc:'Stored only on your device.', enregistrer:'Save', annuler:'Cancel',
+  nomsJoueurs:'Player names', nomSecond:'Second player name',
+  victoireDe:'{nom} wins', defaiteFace:'Defeat against {nom}',
+  notifCorps:'{sudNom}: {sud} seeds, {nordNom}: {nord} seeds.', auTourDe:'{nom}’s turn',
   parties:'Games', victoires:'Wins', graines:'Seeds', parametres:'Settings',
   sons:'Sounds', vibrations:'Vibration', langue:'Language', theme:'Theme', notifications:'Notifications', basses:'Bass',
   changerPseudo:'Change nickname', rejouer:'Play again',
@@ -286,7 +305,7 @@ en: {
   rCapt:'Capture', rCaptC:'If your last seed lands in an opponent pit that held 1 to 3 seeds, you take 2 to 4 seeds. Previous pits holding 2 to 4 seeds are taken in a chain. No capture if the last seed lands in the first opponent pit — except after a full lap, where you take one seed.',
   rInter:'Forbidden moves', rInterC:'A capture that would empty the whole opponent camp is cancelled. If the opponent has no seeds, bring at least 7, or as many as possible. You cannot sow 1 or 2 seeds into their camp from your pit 7: those seeds go back to them, unless it is your only move.',
   rFin:'End of game', rFinC:'The game ends at 40 captured seeds, when fewer than 10 seeds remain on the board, when a player cannot move, or after 100 moves without a capture. Remaining seeds go to the owner of their camp. More than 39 seeds are needed to win: otherwise a draw.',
-  pseudoPlaceholder:'Your nickname', pseudoValidation:'Nickname: 2 to 16 characters (letters, digits, space, dot, hyphen)',
+  pseudoPlaceholder:'Your nickname',   pseudoValidation:'Name: 2 to 16 characters (letters, digits, space, dot, hyphen)',
   pseudoEnregistre:'Nickname saved',
   sonsActives:'Sounds on', sonsCoupes:'Sounds off',
   vibActives:'Vibration on', vibCoupes:'Vibration off',
@@ -300,7 +319,7 @@ function tf(k,v){let s=t(k);for(const key in v)s=s.replace('{'+key+'}',v[key]);r
 
 /* ===== État ===== */
 const ST=(()=>{try{return JSON.parse(localStorage.getItem("songo")||"{}")}catch(e){return{}}})();
-Object.assign(ST,{snd:ST.snd??1,vib:ST.vib??1,g:ST.g??0,w:ST.w??0,cap:ST.cap??0,name:ST.name||"Joueur",
+Object.assign(ST,{snd:ST.snd??1,vib:ST.vib??1,g:ST.g??0,w:ST.w??0,cap:ST.cap??0,name:ST.name||"",name2:ST.name2||"",
   theme:ST.theme??'dark', lang:ST.lang??'fr', notif:ST.notif??0, bass:ST.bass??0});
 // migration: langue stockée comme 'fr'/'en' ou ancienne valeur
 if(ST.langue&&!ST.lang){ST.lang=ST.langue==='English'?'en':'fr'}
@@ -318,9 +337,8 @@ function applyLang(){ST.lang=ST.lang||'fr';
   // tutorial + rules re-render
   renderTutorial();renderRules();
   // nav title etc handled by data-i18n
-  // toasts not needed
-  // status text
-  if(G&&G.s)updateStatus();
+  // noms affichés et statut du tour
+  if(G&&G.s){majNoms();updateStatus()}
 }
 
 /* Toast */
@@ -382,17 +400,32 @@ function ai(s,lv){const m=legal(s);if(lv===0&&Math.random()<.5)return m[Math.ran
 
 /* ===== Interface ===== */
 const G={s:null,mode:"solo",lv:1,busy:0,pits:[]};
-(function build(){const order=[7,8,9,10,11,12,13,6,5,4,3,2,1,0];order.forEach(i=>{const e=document.createElement("button");e.className="pit";e.dataset.i=i;e.textContent="5";e.onclick=()=>tap(i);G.pits[i]=e;document.getElementById("board").append(e)})})();
+/* Noms enregistrés : le Sud est le joueur local, le Nord l'adversaire ou l'IA. */
+const nomSud=()=>ST.name.trim()||(G.mode==="solo"?t('toi'):t('joueurSud'));
+const nomNord=()=>G.mode==="solo"?t('ia')+" ("+t(['facile','moyen','difficile'][G.lv])+")":(ST.name2.trim()||t('joueurNord'));
+function majNoms(){document.getElementById("nN").textContent=nomNord();document.getElementById("nS").textContent=nomSud()}
 
-function render(b){b.forEach((n,i)=>{G.pits[i].textContent=n;G.pits[i].style.setProperty("--f",Math.min(n*5,100)+"%")});
+(function build(){const order=[7,8,9,10,11,12,13,6,5,4,3,2,1,0];order.forEach(i=>{const e=document.createElement("button");e.className="pit";e.dataset.i=i;e.onclick=()=>tap(i);G.pits[i]=e;document.getElementById("board").append(e)})})();
+
+/* Graines dessinées en volume : spirale dorée dans la case, compteur lisible. */
+function seedsHtml(n){const v=Math.min(n,16);if(!v)return"";
+  const d=Math.max(13,Math.min(34,68/Math.sqrt(v)));let out='<span class="seeds">';
+  for(let k=0;k<v;k++){const a=k*2.399963229728653,r=.62*Math.sqrt((k+.5)/v);
+    const x=50+Math.cos(a)*r*50,y=50+Math.sin(a)*r*42.5;
+    out+='<i class="seed" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;width:'+d.toFixed(1)+'%;height:'+d.toFixed(1)+'%;animation-delay:'+Math.min(k*12,180)+'ms"></i>'}
+  return out+"</span>"}
+
+/* Numérotation par camp : le Sud compte de 1 (à droite) à 7 (à gauche), le Nord de 1 (à gauche) à 7 (à droite). */
+function numCase(i){return i<7?'<span class="num sud">'+(i+1)+'</span>':'<span class="num nord">'+(i-6)+'</span>'}
+function renderPit(i,n){G.pits[i].innerHTML=seedsHtml(n)+numCase(i)+'<span class="cnt">'+n+'</span>'}
+function render(b){b.forEach((n,i)=>renderPit(i,n));
   const c=G.s.s;document.getElementById("sS").textContent=c[0];document.getElementById("sN").textContent=c[1];
   document.getElementById("bS").innerHTML="<i></i>";document.getElementById("bN").innerHTML="<i></i>";
   document.getElementById("bS").firstElementChild.style.width=Math.min(c[0]*2.5,100)+"%";
   document.getElementById("bN").firstElementChild.style.width=Math.min(c[1]*2.5,100)+"%"}
 
 function newGame(){G.s={b:Array(14).fill(5),s:[0,0],p:Math.random()<.5?0:1,last:null,cs:0};G.busy=0;
-  document.getElementById("nN").textContent=G.mode==="solo"?t('ia')+" ( "+["facile","moyen","difficile"][G.lv]+" )":t('joueurNord');
-  document.getElementById("nS").textContent=G.mode==="solo"?t('toi'):t('joueurSud');
+  majNoms();
   show("game");render(G.s.b);turn()}
 function turn(){const s=G.s;if(over(s))return end();const m=legal(s),human=G.mode==="local"||s.p===0;
   G.pits.forEach((e,i)=>e.classList.toggle("ok",human&&m.includes(i)));
@@ -400,24 +433,33 @@ function turn(){const s=G.s;if(over(s))return end();const m=legal(s),human=G.mod
   if(!human){G.busy=1;setTimeout(()=>play(ai(s,G.lv)),650)}}
 function updateStatus(){const s=G.s;if(!s)return;const el=document.getElementById("st");
   if(G.mode==="solo"){el.textContent=s.p===0?t('aToiDeJouer'):t('iaReflechit')}
-  else{el.textContent=s.p===0?t('tourSud'):t('tourNord')}}
+  else{el.textContent=tf('auTourDe',{nom:s.p===0?nomSud():nomNord()})}}
 
 function tap(i){const s=G.s;if(G.busy||!s||over(s)||(G.mode==="solo"&&s.p!==0))return;
   if(!own(s.p,i))return toast(t('pasTonCamp'),"block");
   if(!legal(s).includes(i))return toast(s.b[i]?t('coupInterdit'):t('caseVide'),"block");
   play(i)}
 async function play(i){G.busy=1;const s=G.s,n=apply(s,i),b=s.b.slice();b[i]=0;G.pits.forEach(e=>e.classList.remove("ok"));render(b);
-  for(const x of n.path){b[x]++;render(b);G.pits[x].classList.add("hit");beep(380+b[x]*18,ST.bass);await sl(120);G.pits[x].classList.remove("hit")}
+  for(const x of n.path){b[x]++;renderPit(x,b[x]);G.pits[x].classList.add("hit");beep(380+b[x]*18,ST.bass);await sl(120);G.pits[x].classList.remove("hit")}
   if(n.cap.length){n.cap.forEach(x=>G.pits[x].classList.add("cap"));vibrate(60);beep(760,ST.bass);toast(t('capture'),"emoji_events");await sl(450);n.cap.forEach(x=>G.pits[x].classList.remove("cap"))}
   G.s=n;G.busy=0;render(n.b);turn()}
 function end(){const s=G.s,c=finalScores(s);G.busy=1;G.s={...s,s:c,b:Array(14).fill(0),cs:s.cs};render(G.s.b);
   const w=winner(c);ST.g++;ST.cap+=c[0];if(G.mode==="solo"&&w===0)ST.w++;save();
-  const rt=document.getElementById("rt");rt.textContent=w<0?t('matchNul'):G.mode==="solo"?(w===0?t('victoire'):t('defaite')):(w===0?t('victoireSud'):t('victoireNord'));
+  /* Titre nominatif : le nom enregistré du joueur concerné est utilisé. */
+  const nS=nomSud(),nN=nomNord();let titre;
+  if(w<0)titre=t('matchNul');
+  else if(G.mode==="solo"){
+    titre=w===0?(ST.name.trim()?tf('victoireDe',{nom:nS}):t('victoire')):tf('defaiteFace',{nom:nN});
+  }else{
+    titre=w===0?(ST.name.trim()?tf('victoireDe',{nom:nS}):t('victoireSud')):(ST.name2.trim()?tf('victoireDe',{nom:nN}):t('victoireNord'));
+  }
+  const rt=document.getElementById("rt");rt.textContent=titre;
+  document.getElementById("st").textContent=t('partieTerminee');
   document.getElementById("rp").textContent=tf('scoreFinal',{sud:c[0],nord:c[1]});
   document.getElementById("res").showModal();
-  // notification
+  // notification, alignée sur les noms enregistrés
   if(ST.notif&&"Notification"in window&&Notification.permission==="granted"){
-    try{new Notification("Songo",{body:rt.textContent+" — "+tf('scoreFinal',{sud:c[0],nord:c[1]}),icon:"icon-192.png"})}catch(e){}
+    try{new Notification("Songo",{body:titre+" — "+tf('notifCorps',{sudNom:nS,sud:c[0],nordNom:nN,nord:c[1]}),icon:"icon-192.png"})}catch(e){}
   }}
 
 /* Navigation */
@@ -425,9 +467,10 @@ const T={home:"Songo",mode:"Nouvelle partie",game:"Partie",learn:"Apprendre",rul
 function show(id){document.querySelectorAll(".sc").forEach(s=>s.classList.toggle("on",s.id===id));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
   document.querySelector(".nav").style.display=id==="game"?"none":"flex";
-  const titles={home:'Songo',mode:t('commencer'),game:t('partie'),learn:t('apprendreNav'),rules:t('regles'),profile:t('profil')};
+  const titles={home:'Songo',mode:t('jouer'),game:t('partie'),learn:t('apprendreNav'),rules:t('regles'),profile:t('profil')};
   document.getElementById("ttl").textContent=titles[id]||'Songo';
   document.getElementById("back").hidden=id==="home";
+  document.getElementById("namesBtn").hidden=id!=="game";
   if(id==="profile")stats();
   const sc=document.querySelector(".sc.on");if(sc)sc.scrollTop=0}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
@@ -473,7 +516,8 @@ function renderRules(){
 }
 
 /* Profil */
-function stats(){document.getElementById("pn").textContent=ST.name;
+function stats(){document.getElementById("pn").textContent=ST.name.trim()||t('toi');
+  document.getElementById("pn2").textContent=t('nomSecond')+" : "+(ST.name2.trim()||t('joueurNord'));
   document.getElementById("sg").textContent=ST.g;document.getElementById("sw").textContent=ST.w;document.getElementById("sc2").textContent=ST.cap;
   document.getElementById("tS").checked=!!ST.snd;document.getElementById("tV").checked=!!ST.vib;
   document.getElementById("lang").value=ST.lang;
@@ -493,11 +537,17 @@ document.getElementById("tN").onchange=async e=>{
   }
   ST.notif=+e.target.checked;save();toast(ST.notif?t('notifications')+" on":t('notifications')+" off","notifications")};
 document.getElementById("tB").onchange=e=>{ST.bass=+e.target.checked;save();toast(ST.bass?t('basses')+" on":t('basses')+" off","graphic_eq")};
-document.getElementById("lgo").onclick=()=>{document.getElementById("pseudo").value=ST.name;document.getElementById("lg").showModal()};
+function ouvrirNoms(){document.getElementById("pseudo").value=ST.name;document.getElementById("pseudo2").value=ST.name2;document.getElementById("lg").showModal()}
+document.getElementById("lgo").onclick=ouvrirNoms;
+document.getElementById("namesBtn").onclick=ouvrirNoms;
 document.getElementById("lgNo").onclick=()=>document.getElementById("lg").close();
-document.getElementById("lgOk").onclick=()=>{const v=document.getElementById("pseudo").value.trim();
-  if(!/^[A-Za-zÀ-ÿ0-9 _.-]{2,16}$/.test(v))return toast(t('pseudoValidation'),"error");
-  ST.name=v;save();document.getElementById("lg").close();stats();toast(t('pseudoEnregistre'))};
+document.getElementById("lgOk").onclick=()=>{const v=document.getElementById("pseudo").value.trim(),v2=document.getElementById("pseudo2").value.trim();
+  const ok=/^[A-Za-zÀ-ÿ0-9 _.-]{2,16}$/;
+  if(!ok.test(v))return toast(t('pseudoValidation'),"error");
+  if(v2&&!ok.test(v2))return toast(t('pseudoValidation'),"error");
+  ST.name=v;ST.name2=v2;save();document.getElementById("lg").close();
+  stats();if(G.s){majNoms();updateStatus()}
+  toast(t('pseudoEnregistre'))};
 
 /* Installation PWA */
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
@@ -506,8 +556,10 @@ document.getElementById("inst").onclick=async()=>{if(dp){dp.prompt();await dp.us
 addEventListener("appinstalled",()=>toast(t('songoInstalle')));
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
-/* Graines décoratives */
-for(let i=0;i<9;i++){const s=document.createElement("span");s.className="sd";s.style.cssText="left:"+(i*11+4)+"%;animation-duration:"+(9+i%4*3)+"s;animation-delay:-"+i*2+"s";document.getElementById("fx").append(s)}
+/* Pluie de graines 3D décoratives, même densité que l'application mobile */
+for(let i=0;i<18;i++){const s=document.createElement("span"),taille=8+(i%4)*3.6;s.className="sd";
+  s.style.cssText="left:"+((i*37)%98)+"%;width:"+taille+"px;height:"+taille+"px;--o:"+(.16+(i%3)*.05).toFixed(2)+";--dx:"+((i%2?-1:1)*(10+i%5*6))+"px;animation-duration:"+(10+(i%5)*3.2)+"s;animation-delay:-"+(i*1.7).toFixed(1)+"s";
+  document.getElementById("fx").append(s)}
 
 /* Init */
 applyTheme();applyLang();stats();
