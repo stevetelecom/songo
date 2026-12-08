@@ -69,6 +69,88 @@ class GrainesPile extends StatelessWidget {
   }
 }
 
+/// Halo de graines en volume qui flotte lentement derrière le plateau.
+///
+/// Les graines suivent une ellipse autour du plateau et pulsent doucement :
+/// elles restent en arrière-plan, non interactives et sans gêner la lecture.
+class FondGraines3D extends StatefulWidget {
+  const FondGraines3D({super.key, this.nombre = 12});
+
+  /// Nombre de graines animées.
+  final int nombre;
+
+  @override
+  State<FondGraines3D> createState() => _FondGraines3DState();
+}
+
+class _FondGraines3DState extends State<FondGraines3D>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controleur = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 16),
+  )..repeat();
+
+  /// Angle d'or, pour répartir les graines sans alignement visible.
+  static const double _or = 2.399963229728653;
+
+  @override
+  void dispose() {
+    _controleur.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, contraintes) {
+          final largeur = contraintes.maxWidth;
+          final hauteur = contraintes.maxHeight;
+          return AnimatedBuilder(
+            animation: _controleur,
+            builder: (context, _) {
+              final t = _controleur.value;
+              final angle = t * 2 * math.pi;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < widget.nombre; i++)
+                    _graine(i, angle, largeur, hauteur),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  /// Positionne et fait pulser une graine du halo.
+  Widget _graine(int index, double angle, double largeur, double hauteur) {
+    final phase = index * _or;
+    // Orbite lente : les graines tournent autour du plateau.
+    final a = phase + angle * 0.22;
+    final cx = largeur / 2 + math.cos(a) * largeur * 0.47;
+    final cy =
+        hauteur / 2 +
+        math.sin(a) * hauteur * 0.44 +
+        math.sin(angle * 1.3 + index) * 5;
+    final pulsation = (math.sin(angle + phase) + 1) / 2;
+    final taille = 9.0 + (index % 5) * 3.2;
+    return Positioned(
+      left: cx - taille / 2,
+      top: cy - taille / 2,
+      child: Opacity(
+        opacity: 0.10 + 0.16 * pulsation,
+        child: Transform.scale(
+          scale: 0.85 + 0.3 * pulsation,
+          child: _GraineUnique(diametre: taille, index: index),
+        ),
+      ),
+    );
+  }
+}
+
 /// Une graine unique : sphère dorée avec reflet et ombre portée.
 class _GraineUnique extends StatelessWidget {
   const _GraineUnique({required this.diametre, required this.index});

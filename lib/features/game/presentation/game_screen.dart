@@ -7,6 +7,7 @@ import '../../../core/i18n/textes.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validation.dart';
+import '../../../core/widgets/graines_3d.dart';
 import '../../../engine/game_state.dart';
 import '../../../engine/songo_ai.dart';
 import '../../profile/application/profile_provider.dart';
@@ -74,7 +75,15 @@ class GameScreen extends ConsumerWidget {
                     seuil: configRegles.seuilVictoire,
                   ),
                   const SizedBox(height: 10),
-                  Plateau(ui: ui, onTap: (i) => _toucher(context, ref, i)),
+                  // Le halo de graines 3D flotte derrière le plateau.
+                  Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Positioned.fill(child: FondGraines3D()),
+                      Plateau(ui: ui, onTap: (i) => _toucher(context, ref, i)),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   _Bandeau(
                     nom: nomSud,
@@ -199,11 +208,37 @@ class GameScreen extends ConsumerWidget {
     }
     final s = ui.scoresFinaux;
     final reglages = ref.read(reglagesProvider);
+    // Les notifications reprennent les noms enregistrés par les joueurs.
+    final nomLocal = ref.read(nomJoueurProvider).trim();
+    final nomSecond = ref.read(nomAdversaireProvider).trim();
+    final nomSudNotif = nomLocal.isEmpty
+        ? (ui.mode == Mode.solo ? t[Cle.toi] : t[Cle.joueurSud])
+        : nomLocal;
+    final nomNordNotif = ui.mode == Mode.solo
+        ? '${t[Cle.ia]} (${_nomNiveau(ui.niveau, t)})'
+        : (nomSecond.isEmpty ? t[Cle.joueurNord] : nomSecond);
+    final String titreNotification;
+    if (gagnant == null) {
+      titreNotification = t[Cle.matchNul];
+    } else if (gagnant == Player.sud) {
+      titreNotification = nomLocal.isEmpty
+          ? t[Cle.victoire]
+          : t.format(Cle.victoireDe, {'nom': nomSudNotif});
+    } else {
+      titreNotification = ui.mode == Mode.solo
+          ? t.format(Cle.defaiteFace, {'nom': nomNordNotif})
+          : t.format(Cle.victoireDe, {'nom': nomNordNotif});
+    }
     unawaited(
       ServiceNotifications.notifierFinDePartie(
         notificationsActives: reglages.notifications,
-        titre: titre,
-        corps: t.format(Cle.scoreFinal, {'sud': '${s[0]}', 'nord': '${s[1]}'}),
+        titre: titreNotification,
+        corps: t.format(Cle.notifCorps, {
+          'sudNom': nomSudNotif,
+          'sud': '${s[0]}',
+          'nordNom': nomNordNotif,
+          'nord': '${s[1]}',
+        }),
       ),
     );
     showDialog<void>(

@@ -19,10 +19,7 @@ class _SonsMuets implements ServiceSons {
 }
 
 /// État de partie construit pour les tests, sans IA ni aléatoire.
-PartieUi _ui({
-  List<int>? captures,
-  Mode mode = Mode.local,
-}) {
+PartieUi _ui({List<int>? captures, Mode mode = Mode.local}) {
   final etat = GameState.initial(configRegles, premier: Player.sud);
   return PartieUi(
     etat: etat,
@@ -81,7 +78,9 @@ Future<ProviderContainer> _pomper(
       child: MaterialApp(home: const GameScreen()),
     ),
   );
-  await tester.pumpAndSettle();
+  // Le halo de graines 3D anime en continu : pas de pumpAndSettle.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
   return container;
 }
 
@@ -94,7 +93,8 @@ void main() {
     await _pomper(tester, initial: _ui());
 
     await tester.tap(find.byKey(const Key('case-7')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Ce n’est pas ton camp'), findsOneWidget);
   });
@@ -124,7 +124,8 @@ void main() {
     final container = await _pomper(tester, initial: _ui());
 
     (container.read(partieProvider.notifier) as _PartieTest).terminer();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Victoire du Sud'), findsOneWidget);
     expect(find.text('Sud 40 graines, Nord 30 graines.'), findsOneWidget);

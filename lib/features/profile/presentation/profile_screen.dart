@@ -18,19 +18,23 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   late final TextEditingController _nomController;
+  late final TextEditingController _nomSecondController;
   ErreurNom? _erreurNom;
+  ErreurNom? _erreurSecond;
 
   @override
   void initState() {
     super.initState();
-    _nomController = TextEditingController(
-      text: ref.read(nomJoueurProvider),
+    _nomController = TextEditingController(text: ref.read(nomJoueurProvider));
+    _nomSecondController = TextEditingController(
+      text: ref.read(nomAdversaireProvider),
     );
   }
 
   @override
   void dispose() {
     _nomController.dispose();
+    _nomSecondController.dispose();
     super.dispose();
   }
 
@@ -41,15 +45,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     ErreurNom.caracteres => t[Cle.nomCaracteres],
   };
 
+  /// Enregistre les deux noms : le joueur local et le second joueur.
+  /// Le second nom est facultatif (vide = nom par défaut du plateau).
   Future<void> _enregistrerNom() async {
     final erreur = ValidationEntree.validerNomJoueur(_nomController.text);
-    setState(() => _erreurNom = erreur);
-    if (erreur != null) {
+    final second = _nomSecondController.text.trim();
+    final erreurSecond = second.isEmpty
+        ? null
+        : ValidationEntree.validerNomJoueur(second);
+    setState(() {
+      _erreurNom = erreur;
+      _erreurSecond = erreurSecond;
+    });
+    if (erreur != null || erreurSecond != null) {
       return;
     }
     await ref
         .read(nomJoueurProvider.notifier)
         .definir(ValidationEntree.nettoyer(_nomController.text));
+    await ref.read(nomAdversaireProvider.notifier).definir(second);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(ref.read(textesProvider)[Cle.nomEnregistre])),
@@ -63,6 +77,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final stats = ref.watch(statistiquesProvider);
     final reglages = ref.watch(reglagesProvider);
     final erreur = _erreurNom;
+    final erreurSecond = _erreurSecond;
 
     return SafeArea(
       child: ListView(
@@ -104,6 +119,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         );
                       }
                       setState(() => _erreurNom = null);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    t[Cle.nomSecond],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nomSecondController,
+                    maxLength: 20,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      hintText: t[Cle.nomSecond],
+                      errorText: erreurSecond == null
+                          ? null
+                          : _messageErreur(erreurSecond, t),
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (v) {
+                      final filtre = ValidationEntree.filtrerNomJoueur(v);
+                      if (filtre != v) {
+                        _nomSecondController.value = TextEditingValue(
+                          text: filtre,
+                          selection: TextSelection.collapsed(
+                            offset: filtre.length,
+                          ),
+                        );
+                      }
+                      setState(() => _erreurSecond = null);
                     },
                   ),
                   const SizedBox(height: 8),
