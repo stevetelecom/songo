@@ -69,12 +69,12 @@ class GrainesPile extends StatelessWidget {
   }
 }
 
-/// Halo de graines en volume qui flotte lentement derrière le plateau.
+/// Graines en volume qui tombent du ciel derrière le plateau.
 ///
-/// Les graines suivent une ellipse autour du plateau et pulsent doucement :
-/// elles restent en arrière-plan, non interactives et sans gêner la lecture.
+/// Chaque graine descend à sa propre vitesse, oscille latéralement et
+/// s'estompe en bas : un arrière-plan animé, non interactif.
 class FondGraines3D extends StatefulWidget {
-  const FondGraines3D({super.key, this.nombre = 12});
+  const FondGraines3D({super.key, this.nombre = 18});
 
   /// Nombre de graines animées.
   final int nombre;
@@ -87,10 +87,10 @@ class _FondGraines3DState extends State<FondGraines3D>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controleur = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 16),
+    duration: const Duration(seconds: 20),
   )..repeat();
 
-  /// Angle d'or, pour répartir les graines sans alignement visible.
+  /// Angle d'or, pour espacer les trajectoires sans alignement visible.
   static const double _or = 2.399963229728653;
 
   @override
@@ -109,13 +109,11 @@ class _FondGraines3DState extends State<FondGraines3D>
           return AnimatedBuilder(
             animation: _controleur,
             builder: (context, _) {
-              final t = _controleur.value;
-              final angle = t * 2 * math.pi;
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
                   for (var i = 0; i < widget.nombre; i++)
-                    _graine(i, angle, largeur, hauteur),
+                    _graine(i, largeur, hauteur),
                 ],
               );
             },
@@ -125,25 +123,31 @@ class _FondGraines3DState extends State<FondGraines3D>
     );
   }
 
-  /// Positionne et fait pulser une graine du halo.
-  Widget _graine(int index, double angle, double largeur, double hauteur) {
+  /// Positionne et fait tomber une graine du ciel.
+  Widget _graine(int index, double largeur, double hauteur) {
+    final t = _controleur.value;
     final phase = index * _or;
-    // Orbite lente : les graines tournent autour du plateau.
-    final a = phase + angle * 0.22;
-    final cx = largeur / 2 + math.cos(a) * largeur * 0.47;
-    final cy =
-        hauteur / 2 +
-        math.sin(a) * hauteur * 0.44 +
-        math.sin(angle * 1.3 + index) * 5;
-    final pulsation = (math.sin(angle + phase) + 1) / 2;
-    final taille = 9.0 + (index % 5) * 3.2;
+    // Vitesses distinctes : la chute reste naturelle, jamais synchronisée.
+    final vitesse = 0.35 + (index % 5) * 0.13;
+    final chute = (t * vitesse + index / widget.nombre) % 1.0;
+    // Départ au-dessus du cadre, sortie sous le bas du cadre.
+    final y = -0.12 + chute * 1.24;
+    final balancement =
+        math.sin(t * 2 * math.pi * 1.6 + phase) * largeur * 0.035;
+    final baseX = (index * _or / (2 * math.pi)) % 1.0;
+    final cx = baseX * largeur + balancement;
+    final taille = 8.0 + (index % 4) * 3.6;
+    // Apparition en haut, disparition en bas.
+    final opacite =
+        (math.sin(chute * math.pi)).clamp(0.0, 1.0) *
+        (0.16 + (index % 3) * 0.05);
     return Positioned(
       left: cx - taille / 2,
-      top: cy - taille / 2,
+      top: y * hauteur - taille / 2,
       child: Opacity(
-        opacity: 0.10 + 0.16 * pulsation,
-        child: Transform.scale(
-          scale: 0.85 + 0.3 * pulsation,
+        opacity: opacite,
+        child: Transform.rotate(
+          angle: math.sin(t * 2 * math.pi + phase) * 0.35,
           child: _GraineUnique(diametre: taille, index: index),
         ),
       ),

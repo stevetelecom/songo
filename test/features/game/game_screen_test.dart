@@ -61,8 +61,9 @@ class _PartieTest extends PartieController {
 Future<ProviderContainer> _pomper(
   WidgetTester tester, {
   required PartieUi initial,
+  Map<String, Object> valeursInitiales = const <String, Object>{},
 }) async {
-  SharedPreferences.setMockInitialValues(<String, Object>{});
+  SharedPreferences.setMockInitialValues(valeursInitiales);
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     overrides: [
@@ -97,6 +98,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Ce n’est pas ton camp'), findsOneWidget);
+  });
+
+  testWidgets('le tour est annoncé avec le nom du joueur enregistré', (
+    tester,
+  ) async {
+    await _pomper(
+      tester,
+      initial: _ui(),
+      valeursInitiales: const <String, Object>{
+        'player': 'Awa',
+        'player2': 'Koffi',
+      },
+    );
+
+    // Le Sud commence : son nom enregistré remplace « Au tour du Sud ».
+    expect(find.text('Au tour de Awa'), findsOneWidget);
   });
 
   testWidgets('une capture est visible sur le plateau', (tester) async {

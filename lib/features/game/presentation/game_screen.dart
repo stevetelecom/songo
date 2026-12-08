@@ -61,59 +61,57 @@ class GameScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  _Bandeau(
-                    nom: nomNord,
-                    icone: solo ? Icons.smart_toy : Icons.person,
-                    score: ui.scores[1],
-                    seuil: configRegles.seuilVictoire,
-                  ),
-                  const SizedBox(height: 10),
-                  // Le halo de graines 3D flotte derrière le plateau.
-                  Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
+        child: Stack(
+          children: [
+            // Graines 3D qui tombent en arrière-plan de toute la partie.
+            const Positioned.fill(child: FondGraines3D()),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
                     children: [
-                      const Positioned.fill(child: FondGraines3D()),
+                      _Bandeau(
+                        nom: nomNord,
+                        icone: solo ? Icons.smart_toy : Icons.person,
+                        score: ui.scores[1],
+                        seuil: configRegles.seuilVictoire,
+                      ),
+                      const SizedBox(height: 10),
                       Plateau(ui: ui, onTap: (i) => _toucher(context, ref, i)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _Bandeau(
-                    nom: nomSud,
-                    icone: Icons.person,
-                    score: ui.scores[0],
-                    seuil: configRegles.seuilVictoire,
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    _statut(ui, t),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: () => ref
-                              .read(partieProvider.notifier)
-                              .nouvelle(ui.mode, ui.niveau),
-                          icon: const Icon(Icons.restart_alt),
-                          label: Text(t[Cle.recommencer]),
-                        ),
+                      const SizedBox(height: 10),
+                      _Bandeau(
+                        nom: nomSud,
+                        icone: Icons.person,
+                        score: ui.scores[0],
+                        seuil: configRegles.seuilVictoire,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _statut(ui, t, nomSud: nomSud, nomNord: nomNord),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => ref
+                                  .read(partieProvider.notifier)
+                                  .nouvelle(ui.mode, ui.niveau),
+                              icon: const Icon(Icons.restart_alt),
+                              label: Text(t[Cle.recommencer]),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -139,14 +137,21 @@ class GameScreen extends ConsumerWidget {
     Niveau.difficile => t[Cle.difficile],
   };
 
-  String _statut(PartieUi ui, Textes t) {
+  String _statut(
+    PartieUi ui,
+    Textes t, {
+    required String nomSud,
+    required String nomNord,
+  }) {
     if (ui.fin) {
       return t[Cle.partieTerminee];
     }
     if (ui.mode == Mode.solo) {
       return ui.tourIa ? t[Cle.iaReflechit] : t[Cle.aToiDeJouer];
     }
-    return ui.etat.courant == Player.sud ? t[Cle.tourSud] : t[Cle.tourNord];
+    // Le tour est annoncé avec le nom enregistré du joueur concerné.
+    final nom = ui.etat.courant == Player.sud ? nomSud : nomNord;
+    return t.format(Cle.auTourDe, {'nom': nom});
   }
 
   /// Gère un appui sur une case : joue le coup ou explique pourquoi c'est refusé.
