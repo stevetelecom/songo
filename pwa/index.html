@@ -72,6 +72,9 @@ body.light .bar{background:#00000018}
 .pit.ok{cursor:pointer;box-shadow:inset 0 4px 8px #000a,0 0 0 2px var(--or)}
 .pit.hit{transform:scale(1.18)}
 .pit.cap{box-shadow:0 0 0 3px var(--te),0 0 18px var(--te);animation:glow .45s ease}
+/* Partie en pause : le plateau est figé et grisé. */
+.board.paused{opacity:.6;filter:grayscale(.35)}
+.board.paused .pit{cursor:default}
 @keyframes glow{0%{box-shadow:0 0 0 0 var(--te)}50%{box-shadow:0 0 0 6px #0000;box-shadow:0 0 18px var(--te)}100%{box-shadow:0 0 0 3px var(--te),0 0 18px var(--te)}}
 .pit .cnt{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:700 clamp(10px,3.2vw,13px) Poppins;line-height:1.4;color:#fff;background:#00000066;border-radius:8px;padding:0 5px;pointer-events:none;animation:pop .2s ease}
 @keyframes pop{from{transform:translateX(-50%) scale(1.4);opacity:.6}to{transform:translateX(-50%) scale(1);opacity:1}}
@@ -118,6 +121,7 @@ body.light .fld{border:1px solid #00000024}
   <button class="ib" id="back" hidden aria-label="Retour"><span class="m">arrow_back</span></button>
   <h2 id="ttl">Songo</h2>
   <button class="ib" id="namesBtn" hidden aria-label="Noms des joueurs"><span class="m">badge</span></button>
+  <button class="ib" id="pause" hidden aria-label="Pause"><span class="m">pause</span></button>
   <button class="ib" data-go="rules" aria-label="Règles"><span class="m">menu_book</span></button>
 </header>
 
@@ -148,6 +152,7 @@ body.light .fld{border:1px solid #00000024}
 
 <!-- CHOIX DU MODE -->
 <section class="sc" id="mode">
+  <button class="bt pr" id="resume" hidden><span class="m">play_circle</span><span data-i18n="continuer">Continuer la partie</span></button>
   <div class="cd opt on" data-mode="solo"><span class="m">smart_toy</span><div><h3 data-i18n="solo">Solo contre l’IA</h3><p data-i18n="soloDesc">Trois niveaux de difficulté</p></div></div>
   <div class="chips" id="lv"><button class="chip" data-lv="0" data-i18n="facile">Facile</button><button class="chip on" data-lv="1" data-i18n="moyen">Moyen</button><button class="chip" data-lv="2" data-i18n="difficile">Difficile</button></div>
   <div class="cd opt" data-mode="local"><span class="m">group</span><div><h3 data-i18n="deuxJoueurs">Deux joueurs</h3><p data-i18n="deuxJoueursDesc">Sur le même téléphone</p></div></div>
@@ -231,6 +236,7 @@ fr: {
   solo:'Solo contre l’IA', soloDesc:'Trois niveaux de difficulté', facile:'Facile', moyen:'Moyen', difficile:'Difficile',
   deuxJoueurs:'Deux joueurs', deuxJoueursDesc:'Sur le même téléphone', enLigne:'En ligne', enLigneDesc:'Disponible dans une prochaine version',
   commencer:'Commencer la partie', recommencer:'Recommencer', quitter:'Quitter',
+  pause:'Pause', reprendre:'Reprendre', continuer:'Continuer la partie', partieEnPause:'Partie en pause',
   precedent:'Précédent', suivant:'Suivant', apprendreNav:'Apprendre', profil:'Profil', accueil:'Accueil',
   monPseudo:'Mon pseudo', pseudoDesc:'Enregistrés uniquement sur ton appareil.', enregistrer:'Enregistrer', annuler:'Annuler',
   nomsJoueurs:'Noms des joueurs', nomSecond:'Nom du second joueur',
@@ -279,6 +285,7 @@ en: {
   solo:'Solo vs AI', soloDesc:'Three difficulty levels', facile:'Easy', moyen:'Medium', difficile:'Hard',
   deuxJoueurs:'Two players', deuxJoueursDesc:'On the same phone', enLigne:'Online', enLigneDesc:'Available in a future version',
   commencer:'Start game', recommencer:'Restart', quitter:'Quit',
+  pause:'Pause', reprendre:'Resume', continuer:'Continue game', partieEnPause:'Game paused',
   precedent:'Previous', suivant:'Next', apprendreNav:'Learn', profil:'Profile', accueil:'Home',
   monPseudo:'My nickname', pseudoDesc:'Stored only on your device.', enregistrer:'Save', annuler:'Cancel',
   nomsJoueurs:'Player names', nomSecond:'Second player name',
@@ -357,6 +364,38 @@ let ac;function beep(freq=520,bass=false){
     o.start();o.stop(ac.currentTime+(bass?.12:.05));
   }catch(e){}
 }
+// Graine en bois qui tombe dans un bol en bois : deux petits impacts
+// (contact puis rebond), un bruit filtre et la resonance du bol.
+let bruitBois;
+function graineEnBois(bass=false){
+  if(!ST.snd)return;
+  try{ac=ac||new AudioContext();
+    if(!bruitBois){const n=Math.floor(ac.sampleRate*0.05);bruitBois=ac.createBuffer(1,n,ac.sampleRate);
+      const d=bruitBois.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}
+    const t0=ac.currentTime;
+    [[0,1],[0.020+Math.random()*0.009,0.33]].forEach(([d,g])=>{
+      const t=t0+d;
+      // Contact sec : bruit passe-haut puis bande passante du bois.
+      const s=ac.createBufferSource();s.buffer=bruitBois;
+      const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=bass?300:900;
+      const bp=ac.createBiquadFilter();bp.type="bandpass";
+      bp.frequency.value=(bass?620:2300)*(0.9+Math.random()*0.2);bp.Q.value=bass?1.2:2.0;
+      const gn=ac.createGain();gn.gain.setValueAtTime((bass?.12:.20)*g,t);
+      gn.gain.exponentialRampToValueAtTime(.0001,t+(bass?.055:.035));
+      s.connect(hp);hp.connect(bp);bp.connect(gn);gn.connect(ac.destination);
+      s.start(t);s.stop(t+.06);
+      // Resonance du bol, plus grave si l'option Basses est active.
+      const modes=bass?[[300,.05,.05],[640,.04,.04],[1250,.02,.025]]
+                      :[[1250,.05,.05],[2450,.03,.035],[3800,.015,.02]];
+      modes.forEach(([f,a,tau])=>{
+        const o=ac.createOscillator(),og=ac.createGain();
+        o.type="triangle";o.frequency.value=f*(0.94+Math.random()*0.12);
+        og.gain.setValueAtTime(a*g,t);og.gain.exponentialRampToValueAtTime(.0001,t+tau);
+        o.connect(og);og.connect(ac.destination);o.start(t);o.stop(t+tau+.01);
+      });
+    });
+  }catch(e){}
+}
 function vibrate(ms=60){if(ST.vib&&navigator.vibrate)navigator.vibrate(ms)}
 
 /* ===== Moteur ===== */
@@ -399,7 +438,7 @@ function ai(s,lv){const m=legal(s);if(lv===0&&Math.random()<.5)return m[Math.ran
   let best=m[0],bv=-1e9;m.forEach(i=>{const v=mm(apply(s,i),[0,2,4][lv],-1e9,1e9,s.p);if(v>bv){bv=v;best=i}});return best}
 
 /* ===== Interface ===== */
-const G={s:null,mode:"solo",lv:1,busy:0,pits:[]};
+const G={s:null,mode:"solo",lv:1,busy:0,paused:0,pits:[]};
 /* Noms enregistrés : le Sud est le joueur local, le Nord l'adversaire ou l'IA. */
 const nomSud=()=>ST.name.trim()||(G.mode==="solo"?t('toi'):t('joueurSud'));
 const nomNord=()=>G.mode==="solo"?t('ia')+" ("+t(['facile','moyen','difficile'][G.lv])+")":(ST.name2.trim()||t('joueurNord'));
@@ -424,25 +463,40 @@ function render(b){b.forEach((n,i)=>renderPit(i,n));
   document.getElementById("bS").firstElementChild.style.width=Math.min(c[0]*2.5,100)+"%";
   document.getElementById("bN").firstElementChild.style.width=Math.min(c[1]*2.5,100)+"%"}
 
-function newGame(){G.s={b:Array(14).fill(5),s:[0,0],p:Math.random()<.5?0:1,last:null,cs:0};G.busy=0;
+/* Pause : le jeu est figé mais la partie reste en mémoire et reprenable. */
+async function attenteReprise(){while(G.paused)await sl(120)}
+function setPaused(v){
+  if(v&&(!G.s||over(G.s)))return;
+  G.paused=v?1:0;
+  document.getElementById("board").classList.toggle("paused",!!v);
+  const b=document.getElementById("pause");
+  b.querySelector(".m").textContent=v?"play_arrow":"pause";
+  b.setAttribute("aria-label",v?t('reprendre'):t('pause'));
+  if(v){document.getElementById("st").textContent=t('partieEnPause');G.pits.forEach(e=>e.classList.remove("ok"))}
+  else if(!G.busy&&G.s&&!over(G.s))turn();
+  else updateStatus()}
+
+function newGame(){G.s={b:Array(14).fill(5),s:[0,0],p:Math.random()<.5?0:1,last:null,cs:0};G.busy=0;G.paused=0;
+  document.getElementById("board").classList.remove("paused");
+  document.getElementById("pause").querySelector(".m").textContent="pause";
   majNoms();
   show("game");render(G.s.b);turn()}
-function turn(){const s=G.s;if(over(s))return end();const m=legal(s),human=G.mode==="local"||s.p===0;
-  G.pits.forEach((e,i)=>e.classList.toggle("ok",human&&m.includes(i)));
-  updateStatus();
-  if(!human){G.busy=1;setTimeout(()=>play(ai(s,G.lv)),650)}}
+function turn(){const s=G.s;if(!s)return;if(over(s))return end();const m=legal(s),human=G.mode==="local"||s.p===0;
+  G.pits.forEach((e,i)=>e.classList.toggle("ok",!G.paused&&human&&m.includes(i)));
+  if(!G.paused)updateStatus();
+  if(!human&&!G.busy){G.busy=1;setTimeout(async()=>{await attenteReprise();if(G.s===s&&!over(s))play(ai(s,G.lv))},650)}}
 function updateStatus(){const s=G.s;if(!s)return;const el=document.getElementById("st");
   if(G.mode==="solo"){el.textContent=s.p===0?t('aToiDeJouer'):t('iaReflechit')}
   else{el.textContent=tf('auTourDe',{nom:s.p===0?nomSud():nomNord()})}}
 
-function tap(i){const s=G.s;if(G.busy||!s||over(s)||(G.mode==="solo"&&s.p!==0))return;
+function tap(i){const s=G.s;if(G.busy||G.paused||!s||over(s)||(G.mode==="solo"&&s.p!==0))return;
   if(!own(s.p,i))return toast(t('pasTonCamp'),"block");
   if(!legal(s).includes(i))return toast(s.b[i]?t('coupInterdit'):t('caseVide'),"block");
   play(i)}
 async function play(i){G.busy=1;const s=G.s,n=apply(s,i),b=s.b.slice();b[i]=0;G.pits.forEach(e=>e.classList.remove("ok"));render(b);
-  for(const x of n.path){b[x]++;renderPit(x,b[x]);G.pits[x].classList.add("hit");beep(380+b[x]*18,ST.bass);await sl(120);G.pits[x].classList.remove("hit")}
+  for(const x of n.path){await attenteReprise();b[x]++;renderPit(x,b[x]);G.pits[x].classList.add("hit");graineEnBois(ST.bass);await sl(120);G.pits[x].classList.remove("hit")}
   if(n.cap.length){n.cap.forEach(x=>G.pits[x].classList.add("cap"));vibrate(60);beep(760,ST.bass);toast(t('capture'),"emoji_events");await sl(450);n.cap.forEach(x=>G.pits[x].classList.remove("cap"))}
-  G.s=n;G.busy=0;render(n.b);turn()}
+  await attenteReprise();G.s=n;G.busy=0;render(n.b);turn()}
 function end(){const s=G.s,c=finalScores(s);G.busy=1;G.s={...s,s:c,b:Array(14).fill(0),cs:s.cs};render(G.s.b);
   const w=winner(c);ST.g++;ST.cap+=c[0];if(G.mode==="solo"&&w===0)ST.w++;save();
   /* Titre nominatif : le nom enregistré du joueur concerné est utilisé. */
@@ -464,9 +518,13 @@ function end(){const s=G.s,c=finalScores(s);G.busy=1;G.s={...s,s:c,b:Array(14).f
 
 /* Navigation */
 const T={home:"Songo",mode:"Nouvelle partie",game:"Partie",learn:"Apprendre",rules:"Règles du jeu",profile:"Profil"};
-function show(id){document.querySelectorAll(".sc").forEach(s=>s.classList.toggle("on",s.id===id));
+function show(id){
+  // Changer d'écran pendant une partie la met en pause, sans la perdre.
+  if(document.getElementById("game").classList.contains("on")&&id!=="game"&&G.s&&!over(G.s)&&!G.paused)setPaused(1);
+  document.querySelectorAll(".sc").forEach(s=>s.classList.toggle("on",s.id===id));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
-  document.querySelector(".nav").style.display=id==="game"?"none":"flex";
+  document.getElementById("pause").hidden=id!=="game";
+  document.getElementById("resume").hidden=!(G.s&&!over(G.s));
   const titles={home:'Songo',mode:t('jouer'),game:t('partie'),learn:t('apprendreNav'),rules:t('regles'),profile:t('profil')};
   document.getElementById("ttl").textContent=titles[id]||'Songo';
   document.getElementById("back").hidden=id==="home";
@@ -479,7 +537,11 @@ document.querySelectorAll("[data-mode]").forEach(c=>c.onclick=()=>{G.mode=c.data
 document.querySelectorAll("[data-lv]").forEach(c=>c.onclick=()=>{G.lv=+c.dataset.lv;document.querySelectorAll("[data-lv]").forEach(x=>x.classList.toggle("on",x===c))});
 document.getElementById("start").onclick=newGame;
 document.getElementById("again").onclick=newGame;
-document.getElementById("quit").onclick=()=>{G.busy=1;show("mode");toast(t('partieAbandonnee'),"logout")};
+document.getElementById("quit").onclick=()=>{G.busy=1;G.s=null;G.paused=0;show("mode");toast(t('partieAbandonnee'),"logout")};
+document.getElementById("pause").onclick=()=>setPaused(!G.paused);
+document.getElementById("resume").onclick=()=>{show("game");if(G.paused)setPaused(0)};
+/* Passer à une autre application met la partie en pause. */
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&G.s&&!over(G.s)&&!G.paused&&document.getElementById("game").classList.contains("on"))setPaused(1)});
 document.getElementById("rA").onclick=()=>{document.getElementById("res").close();newGame()};
 document.getElementById("rH").onclick=()=>{document.getElementById("res").close();show("home")};
 

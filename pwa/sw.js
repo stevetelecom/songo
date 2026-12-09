@@ -1,6 +1,6 @@
 /* Service worker Songo : coquille de l'application disponible hors-ligne.
    Changer VERSION à chaque déploiement pour renouveler le cache. */
-const VERSION = "songo-v6";
+const VERSION = "songo-v8";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
