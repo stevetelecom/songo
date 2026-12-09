@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Effets sonores courts de la partie.
-enum EffetSonore { semis, capture, fin }
+///
+/// [graine] imite une graine en bois qui tombe dans un bol en bois ;
+/// il est joué à chaque déplacement de graine dans le grenier.
+enum EffetSonore { semis, capture, fin, graine }
 
 /// Contrat de lecture des sons, injectable dans les tests.
 abstract class ServiceSons {
@@ -19,36 +23,75 @@ abstract class ServiceSons {
 class EffetsSonores implements ServiceSons {
   final Map<EffetSonore, AudioPlayer> _lecteurs = <EffetSonore, AudioPlayer>{};
 
-  static const Map<EffetSonore, String> _fichiers = <EffetSonore, String>{
-    EffetSonore.semis: 'sounds/semis.wav',
-    EffetSonore.capture: 'sounds/capture.wav',
-    EffetSonore.fin: 'sounds/fin.wav',
-  };
+  /// Petit pool dédié aux graines : chaque saut de graine relance un clic
+  /// sans couper le précédent, et les variantes évitent la répétition.
+  final List<AudioPlayer> _poolGraines = <AudioPlayer>[];
+  int _prochainGraines = 0;
+  final Random _hasard = Random();
 
-  static const Map<EffetSonore, String> _fichiersBasse = <EffetSonore, String>{
-    EffetSonore.semis: 'sounds/semis_bas.wav',
-    EffetSonore.capture: 'sounds/capture_bas.wav',
-    EffetSonore.fin: 'sounds/fin_bas.wav',
-  };
+  static const int _taillePoolGraines = 4;
+
+  static const Map<EffetSonore, List<String>> _fichiers =
+      <EffetSonore, List<String>>{
+        EffetSonore.semis: <String>['sounds/semis.wav'],
+        EffetSonore.capture: <String>['sounds/capture.wav'],
+        EffetSonore.fin: <String>['sounds/fin.wav'],
+        EffetSonore.graine: <String>[
+          'sounds/graine.wav',
+          'sounds/graine2.wav',
+          'sounds/graine3.wav',
+        ],
+      };
+
+  static const Map<EffetSonore, List<String>> _fichiersBasse =
+      <EffetSonore, List<String>>{
+        EffetSonore.semis: <String>['sounds/semis_bas.wav'],
+        EffetSonore.capture: <String>['sounds/capture_bas.wav'],
+        EffetSonore.fin: <String>['sounds/fin_bas.wav'],
+        EffetSonore.graine: <String>[
+          'sounds/graine_bas.wav',
+          'sounds/graine2_bas.wav',
+          'sounds/graine3_bas.wav',
+        ],
+      };
 
   @override
   Future<void> jouer(EffetSonore effet, {bool basse = false}) async {
     try {
+      final variantes = basse ? _fichiersBasse[effet]! : _fichiers[effet]!;
+      final fichier = variantes[_hasard.nextInt(variantes.length)];
+      if (effet == EffetSonore.graine) {
+        await _jouerGraine(fichier);
+        return;
+      }
       final lecteur = _lecteurs.putIfAbsent(
         effet,
         () => AudioPlayer()..setReleaseMode(ReleaseMode.stop),
       );
       await lecteur.stop();
-      final fichier = basse ? _fichiersBasse[effet]! : _fichiers[effet]!;
       await lecteur.play(AssetSource(fichier));
     } catch (_) {
       // Un appareil sans audio ne doit jamais bloquer le jeu.
     }
   }
 
+  /// Joue un clic de graine sur le prochain lecteur libre du pool.
+  Future<void> _jouerGraine(String fichier) async {
+    while (_poolGraines.length < _taillePoolGraines) {
+      _poolGraines.add(AudioPlayer()..setReleaseMode(ReleaseMode.stop));
+    }
+    final lecteur = _poolGraines[_prochainGraines % _poolGraines.length];
+    _prochainGraines++;
+    await lecteur.stop();
+    await lecteur.play(AssetSource(fichier));
+  }
+
   /// Libère les lecteurs natifs.
   Future<void> liberer() async {
-    for (final lecteur in _lecteurs.values) {
+    for (final lecteur in <AudioPlayer>[
+      ..._lecteurs.values,
+      ..._poolGraines,
+    ]) {
       try {
         await lecteur.dispose();
       } catch (_) {
@@ -56,6 +99,7 @@ class EffetsSonores implements ServiceSons {
       }
     }
     _lecteurs.clear();
+    _poolGraines.clear();
   }
 }
 

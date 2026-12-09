@@ -38,6 +38,7 @@ class _PlayContentState extends ConsumerState<PlayContent> {
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(textesProvider);
+    final ui = ref.watch(partieProvider);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -93,7 +94,21 @@ class _PlayContentState extends ConsumerState<PlayContent> {
               ),
             ],
             const SizedBox(height: 36),
-            FilledButton.icon(
+            // Reprise d'une partie laissée en pause depuis un autre onglet.
+            if (ui.enCours) ...[
+              FilledButton.icon(
+                onPressed: () {
+                  ref.read(partieProvider.notifier).reprendre();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const GameScreen()),
+                  );
+                },
+                icon: const Icon(Icons.play_circle_outline),
+                label: Text(t[Cle.continuerPartie]),
+              ),
+              const SizedBox(height: 10),
+            ],
+            FilledButton.tonalIcon(
               onPressed: () {
                 ref.read(partieProvider.notifier).nouvelle(_mode, _niveau);
                 Navigator.of(context).push(

@@ -48,11 +48,19 @@ class GameScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back),
           tooltip: t[Cle.quitterPartie],
           onPressed: () {
-            ref.read(partieProvider.notifier).abandonner();
+            // Quitter l'écran met la partie en pause : elle reste reprenable.
+            ref.read(partieProvider.notifier).pause();
             Navigator.of(context).pop();
           },
         ),
         actions: [
+          IconButton(
+            icon: Icon(ui.enPause ? Icons.play_arrow : Icons.pause),
+            tooltip: ui.enPause ? t[Cle.reprendre] : t[Cle.pause],
+            onPressed: () => ui.enPause
+                ? ref.read(partieProvider.notifier).reprendre()
+                : ref.read(partieProvider.notifier).pause(),
+          ),
           IconButton(
             icon: const Icon(Icons.badge_outlined),
             tooltip: t[Cle.nomsJoueurs],
@@ -111,6 +119,45 @@ class GameScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            // Voile de pause : la partie est figée jusqu'à la reprise.
+            if (ui.enPause)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  child: Center(
+                    child: Card(
+                      margin: const EdgeInsets.all(24),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.pause_circle_outline,
+                              size: 48,
+                              color: AppColors.or,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              t[Cle.partieEnPause],
+                              style: Theme.of(context).textTheme.titleLarge,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 18),
+                            FilledButton.icon(
+                              onPressed: () => ref
+                                  .read(partieProvider.notifier)
+                                  .reprendre(),
+                              icon: const Icon(Icons.play_arrow),
+                              label: Text(t[Cle.reprendre]),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -146,6 +193,9 @@ class GameScreen extends ConsumerWidget {
     if (ui.fin) {
       return t[Cle.partieTerminee];
     }
+    if (ui.enPause) {
+      return t[Cle.partieEnPause];
+    }
     if (ui.mode == Mode.solo) {
       return ui.tourIa ? t[Cle.iaReflechit] : t[Cle.aToiDeJouer];
     }
@@ -157,7 +207,7 @@ class GameScreen extends ConsumerWidget {
   /// Gère un appui sur une case : joue le coup ou explique pourquoi c'est refusé.
   void _toucher(BuildContext context, WidgetRef ref, int i) {
     final ui = ref.read(partieProvider);
-    if (ui.occupe || ui.fin || ui.tourIa) {
+    if (ui.occupe || ui.fin || ui.enPause || ui.tourIa) {
       return;
     }
     if (ui.jouables.contains(i)) {

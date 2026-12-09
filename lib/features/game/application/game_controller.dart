@@ -33,6 +33,8 @@ class PartieUi {
     required this.captures,
     required this.fin,
     required this.scoresFinaux,
+    this.enPause = false,
+    this.demarree = false,
   });
 
   final GameState etat;
@@ -44,11 +46,18 @@ class PartieUi {
   final List<int> captures;
   final bool fin;
   final List<int> scoresFinaux;
+  final bool enPause;
+
+  /// Vrai dès qu'une partie a été lancée, même si elle est en pause.
+  final bool demarree;
 
   bool get tourIa => mode == Mode.solo && etat.courant == Player.nord;
 
+  /// Vrai quand une partie commencée peut être reprise.
+  bool get enCours => demarree && !fin;
+
   List<int> get jouables {
-    if (occupe || fin || tourIa) {
+    if (occupe || fin || enPause || tourIa) {
       return const <int>[];
     }
     return moteurJeu.coupsLegaux(etat);
@@ -66,6 +75,8 @@ class PartieUi {
     List<int>? captures,
     bool? fin,
     List<int>? scoresFinaux,
+    bool? enPause,
+    bool? demarree,
   }) {
     return PartieUi(
       etat: etat ?? this.etat,
@@ -77,6 +88,8 @@ class PartieUi {
       captures: captures ?? this.captures,
       fin: fin ?? this.fin,
       scoresFinaux: scoresFinaux ?? this.scoresFinaux,
+      enPause: enPause ?? this.enPause,
+      demarree: demarree ?? this.demarree,
     );
   }
 }
@@ -116,19 +129,43 @@ class PartieController extends Notifier<PartieUi> {
       captures: const <int>[],
       fin: false,
       scoresFinaux: const <int>[0, 0],
+      demarree: true,
     );
     if (state.tourIa) {
       unawaited(_lancerIa(gen));
     }
   }
 
+  /// Met la partie en pause sans la perdre : rien ne bouge jusqu'à la reprise.
+  void pause() {
+    if (state.fin || state.enPause) {
+      return;
+    }
+    state = state.copyWith(enPause: true);
+  }
+
+  /// Reprend la partie là où elle s'était arrêtée.
+  void reprendre() {
+    if (!state.enPause) {
+      return;
+    }
+    state = state.copyWith(enPause: false);
+  }
+
   void abandonner() {
     _generation++;
   }
 
+  /// Suspend le fil d'exécution courant tant que la partie est en pause.
+  Future<void> _attendreReprise(int gen) async {
+    while (gen == _generation && state.enPause) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
   void jouer(int depart) {
     final ui = state;
-    if (ui.occupe || ui.fin || ui.tourIa) {
+    if (ui.occupe || ui.fin || ui.enPause || ui.tourIa) {
       return;
     }
     if (!ui.jouables.contains(depart)) {
@@ -181,8 +218,10 @@ class PartieController extends Notifier<PartieUi> {
     _jouerSon(EffetSonore.capture, basse: _reglagesActuels().basse);
   }
 
+  /// Chaque graine qui tombe dans le grenier fait un petit clic de bois.
   void _feedbackGraine() {
     _vibrer(HapticFeedback.selectionClick);
+    _jouerSon(EffetSonore.graine, basse: _reglagesActuels().basse);
   }
 
   void _feedbackFin() {
@@ -191,6 +230,10 @@ class PartieController extends Notifier<PartieUi> {
   }
 
   Future<void> _executer(int depart, int gen) async {
+    if (gen != _generation) {
+      return;
+    }
+    await _attendreReprise(gen);
     if (gen != _generation) {
       return;
     }
@@ -211,6 +254,7 @@ class PartieController extends Notifier<PartieUi> {
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 130));
+      await _attendreReprise(gen);
       if (gen != _generation) {
         return;
       }
@@ -233,6 +277,7 @@ class PartieController extends Notifier<PartieUi> {
       );
       _feedbackCapture();
       await Future<void>.delayed(const Duration(milliseconds: 500));
+      await _attendreReprise(gen);
       if (gen != _generation) {
         return;
       }
@@ -260,6 +305,7 @@ class PartieController extends Notifier<PartieUi> {
 
   Future<void> _lancerIa(int gen) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
+    await _attendreReprise(gen);
     if (gen != _generation) {
       return;
     }
